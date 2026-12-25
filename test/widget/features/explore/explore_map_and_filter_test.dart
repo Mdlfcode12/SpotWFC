@@ -48,12 +48,21 @@ void main() {
       // Search narrows down results to Sudirman spot.
       await tester.enterText(find.byType(TextField), 'Sudirman');
       await tester.pumpAndSettle();
-      expect(find.text('Basecamp 24 Jam Sudirman'), findsOneWidget);
+      expect(find.text("Cold 'N Brew Purwokerto (PCC)"), findsOneWidget);
 
       // Switch to Map View and tap the pin to open Mini Card preview.
       await tester.tap(find.text('Lihat Peta'));
       await tester.pumpAndSettle();
       expect(find.text('Lihat Daftar'), findsOneWidget);
+
+      // Toggle map tile layer style button.
+      await tester.tap(find.byIcon(Icons.layers_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('Tampilan peta: Detail OSM'), findsOneWidget);
+      ScaffoldMessenger.of(
+        tester.element(find.byIcon(Icons.layers_outlined)),
+      ).removeCurrentSnackBar();
+      await tester.pumpAndSettle();
 
       final pinFinder = find.byKey(
         const ValueKey('map-pin-10000000-0000-4000-8000-000000000004'),
@@ -62,7 +71,7 @@ void main() {
       await tester.tap(pinFinder);
       await tester.pumpAndSettle();
 
-      expect(find.text('Basecamp 24 Jam Sudirman'), findsOneWidget);
+      expect(find.text("Cold 'N Brew Purwokerto (PCC)"), findsOneWidget);
 
       // Switch back to List View.
       await tester.tap(find.text('Lihat Daftar'));

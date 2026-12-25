@@ -62,7 +62,7 @@ void main() {
       );
 
       expect(cafes.length, 1);
-      expect(cafes.first.name, contains('Sudirman'));
+      expect(cafes.first.name, "Cold 'N Brew Purwokerto (PCC)");
     });
 
     test('returns empty list when radius excludes all cafes', () async {

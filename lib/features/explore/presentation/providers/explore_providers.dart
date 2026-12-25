@@ -18,12 +18,30 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Display mode toggle for the Explore screen (PRD Section 4.2).
 enum ExploreViewMode { list, map }
 
+/// Free tile styles supported without an API key.
+enum MapTileStyle {
+  voyager(
+    'Peta Bersih',
+    'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+  ),
+  osmStandard('Detail OSM', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+
+  const MapTileStyle(this.label, this.urlTemplate);
+
+  final String label;
+  final String urlTemplate;
+}
+
 /// Optional Supabase client provided when `--dart-define` credentials exist.
 final supabaseClientProvider = Provider<SupabaseClient?>((ref) => null);
 
-/// Controls whether OpenStreetMap tile images are requested over the network.
+/// Controls whether map tile images are requested over the network.
 /// Overridden to `false` in widget tests for deterministic rendering.
 final enableMapTilesProvider = Provider<bool>((ref) => true);
+
+final mapTileStyleProvider = StateProvider<MapTileStyle>(
+  (ref) => MapTileStyle.voyager,
+);
 
 final externalMapLauncherProvider = Provider<ExternalMapLauncher>(
   (ref) => const UrlExternalMapLauncher(),

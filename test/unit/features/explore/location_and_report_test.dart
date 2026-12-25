@@ -77,6 +77,44 @@ void main() {
           .requestGpsLocation();
       expect(result.isGranted, isTrue);
       expect(container.read(userLocationProvider), gpsLocation);
+      expect(prefs.getString(locationModeKey), 'gps');
+      expect(prefs.getDouble(lastGpsLatKey), -7.4059);
+      expect(prefs.getDouble(lastGpsLngKey), 109.2478);
+
+      // Simulate app restart with a fresh ProviderContainer.
+      final restarted = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(restarted.dispose);
+      final restored = restarted.read(userLocationProvider);
+      expect(restored.isGps, isTrue);
+      expect(restored.lat, -7.4059);
+      expect(restored.lng, 109.2478);
+    });
+
+    test('formats displayLabel for city, precise GPS, and approximate GPS', () {
+      final cityLoc = UserLocation.fromCityPreset(CityPresets.purwokerto);
+      expect(cityLoc.displayLabel, 'Purwokerto');
+
+      const preciseGps = UserLocation(
+        lat: -7.41,
+        lng: 109.24,
+        label: 'GPS Aktif',
+        city: null,
+        isGps: true,
+        accuracyMeters: 12.4,
+      );
+      expect(preciseGps.displayLabel, 'GPS (±12 m)');
+
+      const approxGps = UserLocation(
+        lat: -7.41,
+        lng: 109.24,
+        label: 'GPS Aktif',
+        city: null,
+        isGps: true,
+        isApproximate: true,
+      );
+      expect(approxGps.displayLabel, 'GPS (Perkiraan)');
     });
 
     test('keeps previous city when GPS permission is denied', () async {

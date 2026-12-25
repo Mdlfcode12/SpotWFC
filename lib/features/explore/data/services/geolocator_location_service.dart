@@ -4,11 +4,13 @@ import 'package:geolocator/geolocator.dart';
 import 'package:spot_wfc/features/explore/domain/entities/user_location.dart';
 import 'package:spot_wfc/features/explore/domain/repositories/location_service.dart';
 
-/// [LocationService] implementation powered by `geolocator`.
+/// [LocationService] implementation powered by `geolocator` using high-accuracy
+/// GPS / Fused Location Provider with indoor fallback.
 class GeolocatorLocationService implements LocationService {
   const GeolocatorLocationService();
 
-  static const Duration _locationTimeout = Duration(seconds: 10);
+  static const Duration _bestTimeout = Duration(seconds: 15);
+  static const Duration _highTimeout = Duration(seconds: 8);
 
   @override
   Future<LocationFetchResult> requestCurrentLocation() async {
@@ -46,13 +48,18 @@ class GeolocatorLocationService implements LocationService {
         );
       }
 
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: _locationTimeout,
-        ),
-      );
+      final isApproximate = await _isApproximateLocation();
+      final position = await _acquirePosition();
+      if (position == null) {
+        return const LocationFetchResult(
+          status: LocationAccessStatus.error,
+          message:
+              'Waktu deteksi lokasi habis. Pastikan sinyal GPS aktif atau '
+              'pilih kota manual.',
+        );
+      }
 
+      final accuracy = position.accuracy > 0 ? position.accuracy : null;
       return LocationFetchResult(
         status: LocationAccessStatus.granted,
         location: UserLocation(
@@ -61,14 +68,13 @@ class GeolocatorLocationService implements LocationService {
           label: 'GPS Aktif',
           city: null,
           isGps: true,
+          accuracyMeters: accuracy,
+          isApproximate: isApproximate,
         ),
-      );
-    } on TimeoutException {
-      return const LocationFetchResult(
-        status: LocationAccessStatus.error,
-        message:
-            'Waktu deteksi lokasi habis. Pastikan sinyal GPS aktif atau pilih '
-            'kota manual.',
+        message: isApproximate
+            ? 'Aplikasi menggunakan Lokasi Perkiraan. Aktifkan Lokasi Tepat '
+                  '(Precise Location) di Pengaturan agar titik lebih akurat.'
+            : null,
       );
     } on Exception {
       return const LocationFetchResult(
@@ -77,6 +83,45 @@ class GeolocatorLocationService implements LocationService {
             'Gagal membaca lokasi GPS saat ini. Silakan coba lagi atau pilih '
             'kota manual.',
       );
+    }
+  }
+
+  Future<Position?> _acquirePosition() async {
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.best,
+          timeLimit: _bestTimeout,
+        ),
+      );
+    } on TimeoutException {
+      // Fallback for indoor environments where high-precision fix is slow.
+    }
+
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: _highTimeout,
+        ),
+      );
+    } on TimeoutException {
+      // Final fallback to cached last-known coordinate.
+    }
+
+    try {
+      return await Geolocator.getLastKnownPosition();
+    } on Exception {
+      return null;
+    }
+  }
+
+  Future<bool> _isApproximateLocation() async {
+    try {
+      final accuracyStatus = await Geolocator.getLocationAccuracy();
+      return accuracyStatus == LocationAccuracyStatus.reduced;
+    } on Exception {
+      return false;
     }
   }
 

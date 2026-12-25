@@ -10,7 +10,7 @@ abstract final class AppConfig {
     'SUPABASE_ANON_KEY',
   );
 
-  static const int defaultSearchRadiusMeters = 5000;
+  static const int defaultSearchRadiusMeters = 10000;
 
   /// Returns `true` only when a valid HTTPS Supabase URL and non-empty anon key
   /// have been provided via `--dart-define`.

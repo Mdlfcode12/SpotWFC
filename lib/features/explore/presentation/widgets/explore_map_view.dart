@@ -10,9 +10,10 @@ import 'package:spot_wfc/features/bookmarks/presentation/providers/bookmark_prov
 import 'package:spot_wfc/features/explore/domain/entities/cafe.dart';
 import 'package:spot_wfc/features/explore/domain/entities/user_location.dart';
 import 'package:spot_wfc/features/explore/presentation/providers/explore_providers.dart';
+import 'package:spot_wfc/features/explore/presentation/providers/location_providers.dart';
 
-/// Interactive OpenStreetMap view with custom cafe pins and a floating Mini
-/// Card preview (PRD Section 4.2).
+/// Interactive OpenStreetMap view with custom cafe pins, GPS accuracy ring,
+/// tile style switcher, and floating Mini Card preview (PRD Section 4.2).
 class ExploreMapView extends ConsumerStatefulWidget {
   const ExploreMapView({
     super.key,
@@ -31,6 +32,7 @@ class ExploreMapView extends ConsumerStatefulWidget {
 
 class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
   late final MapController _mapController;
+  bool _isRefreshingGps = false;
 
   @override
   void initState() {
@@ -39,15 +41,67 @@ class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
   }
 
   @override
+  void didUpdateWidget(covariant ExploreMapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userLocation.lat != widget.userLocation.lat ||
+        oldWidget.userLocation.lng != widget.userLocation.lng) {
+      _mapController.move(
+        LatLng(widget.userLocation.lat, widget.userLocation.lng),
+        15,
+      );
+    }
+  }
+
+  @override
   void dispose() {
     _mapController.dispose();
     super.dispose();
   }
 
-  void _recenter() {
+  Future<void> _refreshAndRecenter() async {
+    setState(() => _isRefreshingGps = true);
+    final result = await ref
+        .read(userLocationProvider.notifier)
+        .requestGpsLocation();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _isRefreshingGps = false);
+
+    final updated = result.location;
+    if (result.isGranted && updated != null) {
+      _mapController.move(LatLng(updated.lat, updated.lng), 15);
+      final feedback =
+          result.message ?? 'Lokasi diperbarui (${updated.displayLabel}).';
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(feedback)));
+      return;
+    }
+
     _mapController.move(
       LatLng(widget.userLocation.lat, widget.userLocation.lng),
       14,
+    );
+    final message = result.message;
+    if (message != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  void _toggleMapStyle() {
+    final current = ref.read(mapTileStyleProvider);
+    final next = current == MapTileStyle.voyager
+        ? MapTileStyle.osmStandard
+        : MapTileStyle.voyager;
+    ref.read(mapTileStyleProvider.notifier).state = next;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Tampilan peta: ${next.label}'),
+        duration: const Duration(seconds: 2),
+      ),
     );
   }
 
@@ -66,10 +120,14 @@ class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
   @override
   Widget build(BuildContext context) {
     final enableTiles = ref.watch(enableMapTilesProvider);
+    final tileStyle = ref.watch(mapTileStyleProvider);
     final selectedId = ref.watch(selectedMapCafeIdProvider);
     final selectedCafe = _findSelectedCafe(selectedId);
     final bookmarkedIds = ref.watch(bookmarkedIdsProvider);
     final center = LatLng(widget.userLocation.lat, widget.userLocation.lng);
+    final accuracy = widget.userLocation.accuracyMeters;
+    final showAccuracyCircle =
+        widget.userLocation.isGps && accuracy != null && accuracy > 0;
 
     return Stack(
       children: [
@@ -77,7 +135,7 @@ class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
           mapController: _mapController,
           options: MapOptions(
             initialCenter: center,
-            initialZoom: 13.5,
+            initialZoom: widget.userLocation.isGps ? 15 : 13.5,
             minZoom: 5,
             maxZoom: 18,
             onTap: (_, _) {
@@ -87,11 +145,24 @@ class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
           children: [
             if (enableTiles)
               TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                urlTemplate: tileStyle.urlTemplate,
                 userAgentPackageName: 'com.spotwfc.app',
               )
             else
               const ColoredBox(color: Color(0xFFE8ECE9)),
+            if (showAccuracyCircle)
+              CircleLayer(
+                circles: [
+                  CircleMarker(
+                    point: center,
+                    radius: accuracy.clamp(15, 300),
+                    useRadiusInMeter: true,
+                    color: const Color(0x221A73E8),
+                    borderColor: const Color(0x661A73E8),
+                    borderStrokeWidth: 1.5,
+                  ),
+                ],
+              ),
             MarkerLayer(
               markers: [
                 Marker(
@@ -113,7 +184,7 @@ class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
                       onTap: () {
                         ref.read(selectedMapCafeIdProvider.notifier).state =
                             cafe.id;
-                        _mapController.move(LatLng(cafe.lat, cafe.lng), 14.5);
+                        _mapController.move(LatLng(cafe.lat, cafe.lng), 15);
                       },
                     ),
                   ),
@@ -124,13 +195,33 @@ class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
         Positioned(
           top: 12,
           right: 12,
-          child: FloatingActionButton.small(
-            heroTag: 'map-recenter-fab',
-            backgroundColor: AppColors.surface,
-            foregroundColor: AppColors.primary,
-            tooltip: 'Pusatkan ke lokasi saya',
-            onPressed: _recenter,
-            child: const Icon(Icons.my_location_rounded),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FloatingActionButton.small(
+                heroTag: 'map-recenter-fab',
+                backgroundColor: AppColors.surface,
+                foregroundColor: AppColors.primary,
+                tooltip: 'Perbarui & pusatkan lokasi GPS',
+                onPressed: _isRefreshingGps ? null : _refreshAndRecenter,
+                child: _isRefreshingGps
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.my_location_rounded),
+              ),
+              const SizedBox(height: 8),
+              FloatingActionButton.small(
+                heroTag: 'map-layer-toggle-fab',
+                backgroundColor: AppColors.surface,
+                foregroundColor: AppColors.textPrimary,
+                tooltip: 'Ganti gaya peta (${tileStyle.label})',
+                onPressed: _toggleMapStyle,
+                child: const Icon(Icons.layers_outlined),
+              ),
+            ],
           ),
         ),
         if (selectedCafe != null)

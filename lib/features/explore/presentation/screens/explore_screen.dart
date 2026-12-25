@@ -33,6 +33,22 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     super.initState();
     final initialQuery = ref.read(cafeFilterProvider).searchQuery;
     _searchController = TextEditingController(text: initialQuery);
+    if (ref.read(userLocationProvider).isGps) {
+      Future.microtask(
+        () => ref.read(userLocationProvider.notifier).requestGpsLocation(),
+      );
+    }
+  }
+
+  Future<void> _handleRefresh() async {
+    if (ref.read(userLocationProvider).isGps) {
+      await ref.read(userLocationProvider.notifier).requestGpsLocation();
+    }
+    if (!mounted) {
+      return;
+    }
+    ref.invalidate(nearbyCafesProvider);
+    await ref.read(nearbyCafesProvider.future);
   }
 
   @override
@@ -109,7 +125,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         ),
                       ),
                       _LocationChipButton(
-                        label: location.label,
+                        label: location.displayLabel,
                         isGps: location.isGps,
                         onTap: _openCityPicker,
                       ),
@@ -244,21 +260,24 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     );
                   }
 
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 92),
-                    itemCount: cafes.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 14),
-                    itemBuilder: (context, index) {
-                      final cafe = cafes[index];
-                      return CafeCard(
-                        cafe: cafe,
-                        isBookmarked: bookmarkedIds.contains(cafe.id),
-                        onTap: () => _openCafeDetail(cafe),
-                        onToggleBookmark: () => ref
-                            .read(bookmarkedIdsProvider.notifier)
-                            .toggleCafe(cafe),
-                      );
-                    },
+                  return RefreshIndicator(
+                    onRefresh: _handleRefresh,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 92),
+                      itemCount: cafes.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 14),
+                      itemBuilder: (context, index) {
+                        final cafe = cafes[index];
+                        return CafeCard(
+                          cafe: cafe,
+                          isBookmarked: bookmarkedIds.contains(cafe.id),
+                          onTap: () => _openCafeDetail(cafe),
+                          onToggleBookmark: () => ref
+                              .read(bookmarkedIdsProvider.notifier)
+                              .toggleCafe(cafe),
+                        );
+                      },
+                    ),
                   );
                 },
               ),

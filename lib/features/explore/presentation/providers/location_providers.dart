@@ -7,6 +7,10 @@ import 'package:spot_wfc/features/explore/domain/repositories/location_service.d
 
 const String locationOnboardingCompletedKey = 'location_onboarding_completed';
 const String selectedCityNameKey = 'selected_city_name';
+const String locationModeKey = 'location_mode';
+const String lastGpsLatKey = 'last_gps_lat';
+const String lastGpsLngKey = 'last_gps_lng';
+const String lastGpsAccuracyKey = 'last_gps_accuracy';
 
 final locationServiceProvider = Provider<LocationService>(
   (ref) => const GeolocatorLocationService(),
@@ -40,6 +44,23 @@ class UserLocationNotifier extends Notifier<UserLocation> {
   @override
   UserLocation build() {
     final prefs = ref.watch(sharedPreferencesProvider);
+    final mode = prefs.getString(locationModeKey);
+    if (mode == 'gps') {
+      final lat = prefs.getDouble(lastGpsLatKey);
+      final lng = prefs.getDouble(lastGpsLngKey);
+      if (lat != null && lng != null) {
+        final accuracy = prefs.getDouble(lastGpsAccuracyKey);
+        return UserLocation(
+          lat: lat,
+          lng: lng,
+          label: 'GPS Aktif',
+          city: null,
+          isGps: true,
+          accuracyMeters: accuracy,
+        );
+      }
+    }
+
     final savedCityName = prefs.getString(selectedCityNameKey);
     final preset = _findCityPreset(savedCityName) ?? CityPresets.defaultCity;
     return UserLocation.fromCityPreset(preset);
@@ -47,6 +68,7 @@ class UserLocationNotifier extends Notifier<UserLocation> {
 
   Future<void> selectCity(CityPreset preset) async {
     final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.setString(locationModeKey, 'city');
     await prefs.setString(selectedCityNameKey, preset.name);
     state = UserLocation.fromCityPreset(preset);
   }
@@ -56,6 +78,16 @@ class UserLocationNotifier extends Notifier<UserLocation> {
     final result = await service.requestCurrentLocation();
     final location = result.location;
     if (result.isGranted && location != null) {
+      final prefs = ref.read(sharedPreferencesProvider);
+      await prefs.setString(locationModeKey, 'gps');
+      await prefs.setDouble(lastGpsLatKey, location.lat);
+      await prefs.setDouble(lastGpsLngKey, location.lng);
+      final accuracy = location.accuracyMeters;
+      if (accuracy != null && accuracy > 0) {
+        await prefs.setDouble(lastGpsAccuracyKey, accuracy);
+      } else {
+        await prefs.remove(lastGpsAccuracyKey);
+      }
       state = location;
     }
     return result;

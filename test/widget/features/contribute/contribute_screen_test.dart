@@ -120,19 +120,25 @@ void main() {
       await tester.pumpAndSettle();
 
       // Pick photos from gallery (should fill up to 3/3 and hide add tile).
+      final addPhotoTile = find.text('Tambah Foto\n(0/3)');
       await tester.scrollUntilVisible(
-        find.text('Tambah Foto\n(0/3)'),
+        addPhotoTile,
         250,
         scrollable: listScrollable,
       );
-      await tester.tap(find.text('Tambah Foto\n(0/3)'));
+      await tester.ensureVisible(addPhotoTile);
+      await tester.pumpAndSettle();
+      await tester.tap(addPhotoTile);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pilih dari Galeri'));
       await tester.pumpAndSettle();
       expect(find.text('Tambah Foto\n(0/3)'), findsNothing);
 
       // Remove 1 photo -> add tile reappears showing (2/3).
-      await tester.tap(find.byIcon(Icons.close_rounded).first);
+      final removeButton = find.byIcon(Icons.close_rounded).first;
+      await tester.ensureVisible(removeButton);
+      await tester.pumpAndSettle();
+      await tester.tap(removeButton);
       await tester.pumpAndSettle();
       expect(find.text('Tambah Foto\n(2/3)'), findsOneWidget);
 
@@ -142,6 +148,8 @@ void main() {
         250,
         scrollable: listScrollable,
       );
+      await tester.ensureVisible(submitButton);
+      await tester.pumpAndSettle();
       await tester.tap(submitButton);
       await tester.pumpAndSettle();
 
@@ -149,8 +157,14 @@ void main() {
       await tester.tap(find.text('Selesai'));
       await tester.pumpAndSettle();
 
-      // Verify local pending banner appears and persistence exists.
-      expect(find.text('1 Usulan Menunggu Moderasi (Pending)'), findsOneWidget);
+      // Scroll back to top and verify local pending banner appears.
+      final pendingBanner = find.text('1 Usulan Menunggu Moderasi (Pending)');
+      await tester.scrollUntilVisible(
+        pendingBanner,
+        -250,
+        scrollable: listScrollable,
+      );
+      expect(pendingBanner, findsOneWidget);
       final saved = prefs.getStringList(
         ContributeRepositoryImpl.localSubmissionsKey,
       );

@@ -70,6 +70,7 @@ class _MapCoordinatePickerScreenState
   @override
   Widget build(BuildContext context) {
     final enableTiles = ref.watch(enableMapTilesProvider);
+    final tileStyle = ref.watch(mapTileStyleProvider);
     final latText = _selectedPoint.latitude.toStringAsFixed(5);
     final lngText = _selectedPoint.longitude.toStringAsFixed(5);
 
@@ -95,7 +96,7 @@ class _MapCoordinatePickerScreenState
             children: [
               if (enableTiles)
                 TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: tileStyle.urlTemplate,
                   userAgentPackageName: 'com.spotwfc.app',
                 )
               else

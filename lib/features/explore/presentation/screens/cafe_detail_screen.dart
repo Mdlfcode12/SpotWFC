@@ -129,6 +129,7 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
     final todayKey = OpeningHoursHelper.dayKeyForWeekday(now.weekday);
     final isBookmarked = ref.watch(bookmarkedIdsProvider).contains(cafe.id);
     final enableTiles = ref.watch(enableMapTilesProvider);
+    final tileStyle = ref.watch(mapTileStyleProvider);
     final textTheme = Theme.of(context).textTheme;
     final slideCount = cafe.photos.isNotEmpty ? cafe.photos.length : 3;
 
@@ -447,8 +448,7 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                           children: [
                             if (enableTiles)
                               TileLayer(
-                                urlTemplate:
-                                    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                urlTemplate: tileStyle.urlTemplate,
                                 userAgentPackageName: 'com.spotwfc.app',
                               )
                             else

@@ -19,6 +19,8 @@ class UserLocation {
     required this.label,
     required this.city,
     required this.isGps,
+    this.accuracyMeters,
+    this.isApproximate = false,
   });
 
   factory UserLocation.fromCityPreset(CityPreset preset) {
@@ -36,6 +38,23 @@ class UserLocation {
   final String label;
   final String? city;
   final bool isGps;
+  final double? accuracyMeters;
+  final bool isApproximate;
+
+  /// Human-readable chip label reflecting GPS accuracy when available.
+  String get displayLabel {
+    if (!isGps) {
+      return label;
+    }
+    if (isApproximate) {
+      return 'GPS (Perkiraan)';
+    }
+    final accuracy = accuracyMeters;
+    if (accuracy != null && accuracy > 0) {
+      return 'GPS (±${accuracy.round()} m)';
+    }
+    return 'GPS Aktif';
+  }
 
   UserLocation copyWith({
     double? lat,
@@ -43,6 +62,8 @@ class UserLocation {
     String? label,
     String? city,
     bool? isGps,
+    double? accuracyMeters,
+    bool? isApproximate,
   }) {
     return UserLocation(
       lat: lat ?? this.lat,
@@ -50,6 +71,8 @@ class UserLocation {
       label: label ?? this.label,
       city: city ?? this.city,
       isGps: isGps ?? this.isGps,
+      accuracyMeters: accuracyMeters ?? this.accuracyMeters,
+      isApproximate: isApproximate ?? this.isApproximate,
     );
   }
 
@@ -63,11 +86,14 @@ class UserLocation {
         other.lng == lng &&
         other.label == label &&
         other.city == city &&
-        other.isGps == isGps;
+        other.isGps == isGps &&
+        other.accuracyMeters == accuracyMeters &&
+        other.isApproximate == isApproximate;
   }
 
   @override
-  int get hashCode => Object.hash(lat, lng, label, city, isGps);
+  int get hashCode =>
+      Object.hash(lat, lng, label, city, isGps, accuracyMeters, isApproximate);
 }
 
 /// Immutable response object returned by [LocationService].
