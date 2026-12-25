@@ -24,23 +24,27 @@ class WfcMetricBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final (foreground, background) = switch (tone) {
-      WfcMetricTone.good => (
-        AppColors.goodForeground,
-        AppColors.goodBackground,
-      ),
-      WfcMetricTone.moderate => (
-        AppColors.moderateForeground,
-        AppColors.moderateBackground,
-      ),
-      WfcMetricTone.neutral => (
-        AppColors.neutralForeground,
-        AppColors.neutralBackground,
-      ),
-      WfcMetricTone.closed => (
-        AppColors.closedForeground,
-        AppColors.closedBackground,
-      ),
+      WfcMetricTone.good =>
+        isDark
+            ? (AppColors.darkGoodForeground, AppColors.darkGoodBackground)
+            : (AppColors.goodForeground, AppColors.goodBackground),
+      WfcMetricTone.moderate =>
+        isDark
+            ? (
+                AppColors.darkModerateForeground,
+                AppColors.darkModerateBackground,
+              )
+            : (AppColors.moderateForeground, AppColors.moderateBackground),
+      WfcMetricTone.neutral =>
+        isDark
+            ? (AppColors.darkNeutralForeground, AppColors.darkNeutralBackground)
+            : (AppColors.neutralForeground, AppColors.neutralBackground),
+      WfcMetricTone.closed =>
+        isDark
+            ? (AppColors.darkClosedForeground, AppColors.darkClosedBackground)
+            : (AppColors.closedForeground, AppColors.closedBackground),
     };
 
     if (expanded) {
@@ -51,21 +55,31 @@ class WfcMetricBadge extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color.alphaBlend(
-                background.withValues(alpha: 0.72),
-                Colors.white.withValues(alpha: 0.85),
-              ),
-              background.withValues(alpha: 0.82),
-            ],
+            colors: isDark
+                ? [
+                    background.withValues(alpha: 0.92),
+                    Color.alphaBlend(
+                      Colors.black.withValues(alpha: 0.16),
+                      background,
+                    ),
+                  ]
+                : [
+                    Color.alphaBlend(
+                      background.withValues(alpha: 0.72),
+                      Colors.white.withValues(alpha: 0.85),
+                    ),
+                    background.withValues(alpha: 0.82),
+                  ],
           ),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.88),
+            color: isDark
+                ? foreground.withValues(alpha: 0.24)
+                : Colors.white.withValues(alpha: 0.88),
             width: 1.2,
           ),
           boxShadow: [
             BoxShadow(
-              color: foreground.withValues(alpha: 0.08),
+              color: foreground.withValues(alpha: isDark ? 0.12 : 0.08),
               blurRadius: 14,
               offset: const Offset(0, 6),
             ),
@@ -80,8 +94,10 @@ class WfcMetricBadge extends StatelessWidget {
               height: 34,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.72),
-                border: Border.all(color: foreground.withValues(alpha: 0.14)),
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.24)
+                    : Colors.white.withValues(alpha: 0.72),
+                border: Border.all(color: foreground.withValues(alpha: 0.2)),
               ),
               child: Icon(icon, size: 18, color: foreground),
             ),
@@ -90,7 +106,7 @@ class WfcMetricBadge extends StatelessWidget {
               Text(
                 title ?? '',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: foreground.withValues(alpha: 0.86),
+                  color: foreground.withValues(alpha: 0.88),
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -117,15 +133,17 @@ class WfcMetricBadge extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            background.withValues(alpha: 0.92),
-            background.withValues(alpha: 0.72),
+            background.withValues(alpha: 0.94),
+            background.withValues(alpha: isDark ? 0.82 : 0.72),
           ],
         ),
         border: Border.all(
-          color: Color.alphaBlend(
-            foreground.withValues(alpha: 0.14),
-            Colors.white.withValues(alpha: 0.8),
-          ),
+          color: isDark
+              ? foreground.withValues(alpha: 0.22)
+              : Color.alphaBlend(
+                  foreground.withValues(alpha: 0.14),
+                  Colors.white.withValues(alpha: 0.8),
+                ),
         ),
       ),
       child: Row(

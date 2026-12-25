@@ -57,4 +57,32 @@ void main() {
       expect(find.text('Kontribusi Spot'), findsOneWidget);
     },
   );
+
+  testWidgets('empty bookmarks screen CTA switches back to Explore tab', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      locationOnboardingCompletedKey: true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          enableMapTilesProvider.overrideWithValue(false),
+        ],
+        child: const SpotWfcApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tersimpan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mulai Eksplorasi'), findsOneWidget);
+
+    await tester.tap(find.text('Mulai Eksplorasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('SpotWFC'), findsOneWidget);
+  });
 }

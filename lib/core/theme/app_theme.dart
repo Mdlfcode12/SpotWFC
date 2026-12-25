@@ -1,79 +1,135 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:spot_wfc/core/constants/app_colors.dart';
 
-/// Material 3 iOS Liquid Glass light theme configuration for SpotWFC.
+/// Material 3 iOS Liquid Glass light & dark theme configuration for SpotWFC
+/// (PRD Section 5.2: Plus Jakarta Sans headings, DM Sans body text).
 abstract final class AppTheme {
-  static ThemeData get lightTheme {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      primary: AppColors.primary,
-      onPrimary: Colors.white,
-      secondary: AppColors.secondary,
-      onSecondary: Colors.white,
-      surface: AppColors.surface,
-      onSurface: AppColors.textPrimary,
-      error: AppColors.closedForeground,
+  static final ThemeData lightTheme = _buildTheme(isDark: false);
+
+  static final ThemeData darkTheme = _buildTheme(isDark: true);
+
+  static ThemeData _buildTheme({required bool isDark}) {
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final onPrimary = isDark ? AppColors.darkBackground : Colors.white;
+    final secondary = isDark ? AppColors.darkSecondary : AppColors.secondary;
+    final onSecondary = isDark ? AppColors.darkBackground : Colors.white;
+    final scaffoldBg = isDark ? AppColors.darkBackground : AppColors.background;
+    final surface = isDark ? AppColors.darkSurface : AppColors.surface;
+    final glassStrong = isDark
+        ? AppColors.darkGlassSurfaceStrong
+        : AppColors.glassWhiteStrong;
+    final glassFill = isDark
+        ? AppColors.darkGlassSurface
+        : AppColors.glassWhite;
+    final glassBorder = isDark
+        ? AppColors.darkGlassBorder
+        : AppColors.glassBorder;
+    final borderSubtle = isDark
+        ? AppColors.darkGlassBorderSubtle
+        : AppColors.glassBorderSubtle;
+    final textPrimary = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.textSecondary;
+    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
+    final error = isDark
+        ? AppColors.darkClosedForeground
+        : AppColors.closedForeground;
+    final shadow = isDark ? AppColors.darkGlassShadow : AppColors.glassShadow;
+
+    final colorScheme = ColorScheme(
+      brightness: isDark ? Brightness.dark : Brightness.light,
+      primary: primary,
+      onPrimary: onPrimary,
+      primaryContainer: isDark
+          ? AppColors.darkPrimarySoft
+          : AppColors.primarySoft,
+      onPrimaryContainer: isDark
+          ? AppColors.darkTextPrimary
+          : AppColors.primaryDark,
+      secondary: secondary,
+      onSecondary: onSecondary,
+      secondaryContainer: isDark
+          ? AppColors.darkSecondarySoft
+          : AppColors.secondarySoft,
+      onSecondaryContainer: isDark
+          ? AppColors.darkSecondary
+          : AppColors.secondary,
+      error: error,
+      onError: isDark ? AppColors.darkBackground : Colors.white,
+      surface: surface,
+      onSurface: textPrimary,
     );
 
     const pillShape = StadiumBorder();
+    final headingStyle = GoogleFonts.plusJakartaSans(
+      color: textPrimary,
+      fontWeight: FontWeight.w800,
+    );
+    final bodyStyle = GoogleFonts.dmSans(color: textSecondary);
 
     return ThemeData(
       useMaterial3: true,
+      brightness: isDark ? Brightness.dark : Brightness.light,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.background,
-      appBarTheme: const AppBarTheme(
+      scaffoldBackgroundColor: scaffoldBg,
+      fontFamily: GoogleFonts.dmSans().fontFamily,
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
-        foregroundColor: AppColors.textPrimary,
+        foregroundColor: textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        systemOverlayStyle: isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         centerTitle: false,
-        titleTextStyle: TextStyle(
-          color: AppColors.textPrimary,
+        titleTextStyle: headingStyle.copyWith(
           fontSize: 20,
-          fontWeight: FontWeight.w800,
           letterSpacing: -0.4,
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.glassWhiteStrong,
+        color: glassStrong,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
-          side: const BorderSide(color: AppColors.glassBorder, width: 1.2),
+          side: BorderSide(color: glassBorder, width: 1.2),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.glassWhite,
-        indicatorColor: AppColors.primarySoft,
+        backgroundColor: glassFill,
+        indicatorColor: isDark
+            ? AppColors.darkPrimarySoft
+            : AppColors.primarySoft,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
-          return TextStyle(
+          return GoogleFonts.dmSans(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
+            color: isSelected ? primary : textSecondary,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
-          );
+          return IconThemeData(color: isSelected ? primary : textSecondary);
         }),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
           elevation: 2,
-          shadowColor: AppColors.primary.withValues(alpha: 0.28),
+          shadowColor: primary.withValues(alpha: 0.28),
           shape: pillShape,
-          textStyle: const TextStyle(
+          textStyle: GoogleFonts.dmSans(
             fontSize: 14.5,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.1,
@@ -83,115 +139,116 @@ abstract final class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.glassWhite,
-          foregroundColor: AppColors.textPrimary,
-          side: const BorderSide(
-            color: AppColors.glassBorderSubtle,
-            width: 1.1,
-          ),
+          backgroundColor: glassFill,
+          foregroundColor: textPrimary,
+          side: BorderSide(color: borderSubtle, width: 1.1),
           shape: pillShape,
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.dmSans(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
+          foregroundColor: primary,
           shape: pillShape,
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.dmSans(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.glassWhiteStrong,
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
-        labelStyle: const TextStyle(color: AppColors.textSecondary),
+        fillColor: glassStrong,
+        hintStyle: GoogleFonts.dmSans(color: textMuted, fontSize: 14),
+        labelStyle: GoogleFonts.dmSans(color: textSecondary),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.glassBorderSubtle),
+          borderSide: BorderSide(color: borderSubtle),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.glassBorderSubtle),
+          borderSide: BorderSide(color: borderSubtle),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
+          borderSide: BorderSide(color: primary, width: 1.6),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.closedForeground),
+          borderSide: BorderSide(color: error),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: AppColors.closedForeground,
-            width: 1.6,
-          ),
+          borderSide: BorderSide(color: error, width: 1.6),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.glassWhiteStrong,
+        backgroundColor: glassStrong,
         elevation: 8,
-        shadowColor: AppColors.glassShadow,
+        shadowColor: shadow,
+        titleTextStyle: headingStyle.copyWith(fontSize: 18),
+        contentTextStyle: bodyStyle.copyWith(fontSize: 14, height: 1.4),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(26),
-          side: const BorderSide(color: AppColors.glassBorder, width: 1.2),
+          side: BorderSide(color: glassBorder, width: 1.2),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.glassDarkSurface,
-        contentTextStyle: const TextStyle(
+        backgroundColor: isDark
+            ? AppColors.darkSurfaceElevated
+            : AppColors.glassDarkSurface,
+        contentTextStyle: GoogleFonts.dmSans(
           color: Colors.white,
           fontSize: 13.5,
           fontWeight: FontWeight.w500,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.glassDarkBorder),
+          side: BorderSide(
+            color: isDark
+                ? AppColors.darkGlassBorder
+                : AppColors.glassDarkBorder,
+          ),
         ),
         elevation: 4,
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.glassBorderSubtle,
+      dividerTheme: DividerThemeData(
+        color: borderSubtle,
         thickness: 1,
         space: 1,
       ),
-      textTheme: const TextTheme(
-        headlineSmall: TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.5,
-        ),
-        titleMedium: TextStyle(
-          color: AppColors.textPrimary,
+      textTheme: TextTheme(
+        headlineSmall: headingStyle.copyWith(fontSize: 22, letterSpacing: -0.5),
+        titleMedium: headingStyle.copyWith(
           fontSize: 16,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.3,
         ),
-        titleSmall: TextStyle(
-          color: AppColors.textPrimary,
+        titleSmall: headingStyle.copyWith(
           fontSize: 14,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.1,
         ),
-        bodyMedium: TextStyle(
-          color: AppColors.textSecondary,
-          fontSize: 14,
-          height: 1.42,
-        ),
-        bodySmall: TextStyle(
-          color: AppColors.textMuted,
+        bodyMedium: bodyStyle.copyWith(fontSize: 14, height: 1.42),
+        bodySmall: bodyStyle.copyWith(
+          color: textMuted,
           fontSize: 12,
           height: 1.35,
         ),
-        labelMedium: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        labelMedium: GoogleFonts.dmSans(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: textPrimary,
+        ),
       ),
     );
   }

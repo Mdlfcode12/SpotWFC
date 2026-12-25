@@ -9,7 +9,7 @@ void main() {
   const purwokerto = CityPresets.purwokerto;
 
   group('LocalSeedCafeDataSource', () {
-    test('returns 12 Purwokerto cafes sorted by ascending distance', () async {
+    test('returns 30 Purwokerto cafes sorted by ascending distance', () async {
       final cafes = await dataSource.getNearbyCafes(
         userLat: purwokerto.lat,
         userLng: purwokerto.lng,
@@ -17,7 +17,13 @@ void main() {
         city: purwokerto.name,
       );
 
-      expect(cafes.length, 12);
+      expect(cafes.length, 30);
+      final uniqueIds = cafes.map((cafe) => cafe.id).toSet();
+      expect(uniqueIds.length, 30);
+      for (final cafe in cafes) {
+        expect(cafe.name.trim(), isNotEmpty);
+        expect(cafe.address.trim(), isNotEmpty);
+      }
       for (var i = 1; i < cafes.length; i++) {
         expect(
           cafes[i].distanceMeters,

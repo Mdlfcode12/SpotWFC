@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spot_wfc/core/services/external_map_launcher.dart';
+import 'package:spot_wfc/core/services/spot_share_service.dart';
 import 'package:spot_wfc/core/theme/app_theme.dart';
 import 'package:spot_wfc/features/bookmarks/presentation/providers/bookmark_providers.dart';
 import 'package:spot_wfc/features/explore/data/repositories/cafe_report_repository_impl.dart';
@@ -25,6 +27,21 @@ class _FakeExternalMapLauncher implements ExternalMapLauncher {
     lastLat = lat;
     lastLng = lng;
     return true;
+  }
+}
+
+class _FakeSpotShareService implements SpotShareService {
+  _FakeSpotShareService({this.shouldSucceed = true});
+
+  final bool shouldSucceed;
+  int callCount = 0;
+  String? lastMessage;
+
+  @override
+  Future<bool> shareToWhatsApp(String message) async {
+    callCount++;
+    lastMessage = message;
+    return shouldSucceed;
   }
 }
 
@@ -62,6 +79,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final launcher = _FakeExternalMapLauncher();
+      final shareService = _FakeSpotShareService();
 
       await tester.pumpWidget(
         ProviderScope(
@@ -69,6 +87,7 @@ void main() {
             sharedPreferencesProvider.overrideWithValue(prefs),
             enableMapTilesProvider.overrideWithValue(false),
             externalMapLauncherProvider.overrideWithValue(launcher),
+            spotShareServiceProvider.overrideWithValue(shareService),
           ],
           child: MaterialApp(
             theme: AppTheme.lightTheme,
@@ -84,6 +103,12 @@ void main() {
       expect(find.text('Kopi Ruang Fokus Unsoed'), findsOneWidget);
       expect(find.text('Buka Sekarang'), findsOneWidget);
       expect(find.text('Termurah Rp18.000'), findsOneWidget);
+
+      // Share to WhatsApp while photo header sliver is still visible.
+      await tester.tap(find.byIcon(Icons.share_rounded));
+      await tester.pumpAndSettle();
+      expect(shareService.callCount, 1);
+      expect(shareService.lastMessage, contains('Kopi Ruang Fokus Unsoed'));
 
       // Expand weekly schedule.
       await tester.tap(find.text('Hari ini: 08:00 - 23:00'));
@@ -141,4 +166,51 @@ void main() {
       expect(savedReports?.length, 1);
     },
   );
+
+  testWidgets('falls back to clipboard when WhatsApp share cannot launch', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final shareService = _FakeSpotShareService(shouldSucceed: false);
+    String? copiedText;
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = call.arguments as Map<Object?, Object?>?;
+            copiedText = args?['text'] as String?;
+          }
+          return null;
+        });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          enableMapTilesProvider.overrideWithValue(false),
+          spotShareServiceProvider.overrideWithValue(shareService),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: CafeDetailScreen(
+            cafe: sampleCafe,
+            referenceTime: DateTime(2026, 12, 21, 10, 0),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.share_rounded));
+    await tester.pumpAndSettle();
+
+    expect(shareService.callCount, 1);
+    expect(copiedText, contains('Kopi Ruang Fokus Unsoed'));
+    expect(find.text('Info spot & tautan peta disalin!'), findsOneWidget);
+  });
 }

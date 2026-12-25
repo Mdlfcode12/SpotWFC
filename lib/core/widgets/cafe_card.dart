@@ -37,6 +37,11 @@ class CafeCard extends StatelessWidget {
       isOpen24Hours: cafe.isOpen24Hours,
     );
     final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final primarySoft = isDark
+        ? AppColors.darkPrimarySoft
+        : AppColors.primarySoft;
 
     return Card(
       color: Colors.transparent,
@@ -84,22 +89,19 @@ class CafeCard extends StatelessWidget {
                               vertical: 3.5,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.primarySoft.withValues(
-                                alpha: 0.9,
-                              ),
+                              color: primarySoft.withValues(alpha: 0.92),
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
-                                color: AppColors.primary.withValues(
-                                  alpha: 0.16,
-                                ),
+                                color: primary.withValues(alpha: 0.2),
                               ),
                             ),
                             child: Text(
                               cafe.formattedDistance,
-                              style: const TextStyle(
-                                color: AppColors.primary,
+                              style: TextStyle(
+                                color: primary,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
+                                fontFeatures: AppColors.tabularFigures,
                               ),
                             ),
                           ),
@@ -180,6 +182,7 @@ class _CafeCardImageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final photoUrl = cafe.photos.isNotEmpty ? cafe.photos.first : null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bookmarkLabel = isBookmarked
         ? 'Hapus ${cafe.name} dari tersimpan'
         : 'Simpan ${cafe.name}';
@@ -222,18 +225,32 @@ class _CafeCardImageHeader extends StatelessWidget {
                 _GlassStatusPill(
                   label: isOpen ? 'Buka' : 'Tutup',
                   foreground: isOpen
-                      ? AppColors.goodForeground
-                      : AppColors.closedForeground,
+                      ? (isDark
+                            ? AppColors.darkGoodForeground
+                            : AppColors.goodForeground)
+                      : (isDark
+                            ? AppColors.darkClosedForeground
+                            : AppColors.closedForeground),
                   background: isOpen
-                      ? AppColors.goodBackground.withValues(alpha: 0.86)
-                      : AppColors.closedBackground.withValues(alpha: 0.88),
+                      ? (isDark
+                                ? AppColors.darkGoodBackground
+                                : AppColors.goodBackground)
+                            .withValues(alpha: 0.9)
+                      : (isDark
+                                ? AppColors.darkClosedBackground
+                                : AppColors.closedBackground)
+                            .withValues(alpha: 0.9),
                   showDot: true,
                 ),
                 const SizedBox(width: 6),
                 _GlassStatusPill(
                   label: CurrencyFormatter.formatCompactPrice(cafe.minPrice),
-                  foreground: AppColors.textPrimary,
-                  background: Colors.white.withValues(alpha: 0.82),
+                  foreground: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.textPrimary,
+                  background:
+                      (isDark ? AppColors.darkSurfaceElevated : Colors.white)
+                          .withValues(alpha: 0.86),
                 ),
               ],
             ),
@@ -247,8 +264,10 @@ class _CafeCardImageHeader extends StatelessWidget {
               tooltip: bookmarkLabel,
               onPressed: onToggleBookmark,
               iconColor: isBookmarked
-                  ? AppColors.primary
-                  : AppColors.textPrimary,
+                  ? (isDark ? AppColors.darkPrimary : AppColors.primary)
+                  : (isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.textPrimary),
               icon: Icon(
                 isBookmarked
                     ? Icons.bookmark_rounded
@@ -277,13 +296,16 @@ class _GlassStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.88),
+          color: isDark
+              ? AppColors.darkGlassBorder
+              : Colors.white.withValues(alpha: 0.88),
           width: 1.0,
         ),
         boxShadow: const [
@@ -314,6 +336,7 @@ class _GlassStatusPill extends StatelessWidget {
               color: foreground,
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
+              fontFeatures: AppColors.tabularFigures,
             ),
           ),
         ],

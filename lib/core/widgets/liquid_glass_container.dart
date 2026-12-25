@@ -41,25 +41,38 @@ class LiquidGlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final useDark = isDark || Theme.of(context).brightness == Brightness.dark;
     final resolvedBorder =
         borderColor ??
-        (isDark ? AppColors.glassDarkBorder : AppColors.glassBorder);
+        (useDark
+            ? (isDark ? AppColors.glassDarkBorder : AppColors.darkGlassBorder)
+            : AppColors.glassBorder);
     final resolvedBorderRadius = shape == BoxShape.circle ? null : borderRadius;
 
     final activeTint = tintColor;
     final Gradient fillGradient;
     if (activeTint != null) {
+      final baseStart = isDark
+          ? AppColors.glassDarkSurface
+          : useDark
+          ? AppColors.darkGlassSurfaceStrong
+          : AppColors.glassWhiteStrong;
+      final baseEnd = isDark
+          ? const Color(0xBD0D1D19)
+          : useDark
+          ? AppColors.darkGlassSurfaceSoft
+          : AppColors.glassWhiteSoft;
       fillGradient = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
           Color.alphaBlend(
-            activeTint.withValues(alpha: isDark ? 0.28 : 0.16),
-            isDark ? AppColors.glassDarkSurface : AppColors.glassWhiteStrong,
+            activeTint.withValues(alpha: useDark ? 0.24 : 0.16),
+            baseStart,
           ),
           Color.alphaBlend(
-            activeTint.withValues(alpha: isDark ? 0.16 : 0.08),
-            isDark ? const Color(0xBD0D1D19) : AppColors.glassWhiteSoft,
+            activeTint.withValues(alpha: useDark ? 0.14 : 0.08),
+            baseEnd,
           ),
         ],
       );
@@ -69,6 +82,21 @@ class LiquidGlassContainer extends StatelessWidget {
         end: Alignment.bottomRight,
         colors: [AppColors.glassDarkSurface, Color(0xC20D1E1A)],
       );
+    } else if (useDark) {
+      fillGradient = enableBlur
+          ? const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                AppColors.darkGlassSurface,
+                AppColors.darkGlassSurfaceSoft,
+              ],
+            )
+          : const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.darkGlassSurfaceStrong, Color(0xCC171A20)],
+            );
     } else if (enableBlur) {
       fillGradient = const LinearGradient(
         begin: Alignment.topLeft,
@@ -119,14 +147,14 @@ class LiquidGlassContainer extends StatelessWidget {
               borderRadius: resolvedBorderRadius,
               boxShadow: [
                 BoxShadow(
-                  color: isDark
-                      ? const Color(0x33071512)
+                  color: useDark
+                      ? AppColors.darkGlassShadow
                       : AppColors.glassShadow,
-                  blurRadius: isDark ? 20 : 22,
-                  offset: Offset(0, isDark ? 8 : 8),
+                  blurRadius: useDark ? 20 : 22,
+                  offset: const Offset(0, 8),
                 ),
                 BoxShadow(
-                  color: isDark
+                  color: useDark
                       ? Colors.transparent
                       : Colors.white.withValues(alpha: 0.45),
                   blurRadius: 2,
@@ -148,7 +176,7 @@ class LiquidGlassIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.iconColor = AppColors.textPrimary,
+    this.iconColor,
     this.size = 44,
     this.isDark = false,
     this.blurSigma = 16,
@@ -159,7 +187,7 @@ class LiquidGlassIconButton extends StatelessWidget {
   final Widget icon;
   final String tooltip;
   final VoidCallback? onPressed;
-  final Color iconColor;
+  final Color? iconColor;
   final double size;
   final bool isDark;
   final double blurSigma;
@@ -169,6 +197,10 @@ class LiquidGlassIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isInteractive = onPressed != null && !isLoading;
+    final useDark = isDark || Theme.of(context).brightness == Brightness.dark;
+    final resolvedIconColor =
+        iconColor ??
+        (useDark ? AppColors.darkTextPrimary : AppColors.textPrimary);
 
     return Semantics(
       button: true,
@@ -198,11 +230,14 @@ class LiquidGlassIconButton extends StatelessWidget {
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: iconColor,
+                            color: resolvedIconColor,
                           ),
                         )
                       : IconTheme.merge(
-                          data: IconThemeData(color: iconColor, size: 22),
+                          data: IconThemeData(
+                            color: resolvedIconColor,
+                            size: 22,
+                          ),
                           child: icon,
                         ),
                 ),
@@ -228,14 +263,21 @@ class LiquidGlassAppBarBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: alpha),
+            color: (isDark ? AppColors.darkSurface : Colors.white).withValues(
+              alpha: isDark ? 0.72 : alpha,
+            ),
             border: Border(
-              bottom: BorderSide(color: Colors.white.withValues(alpha: 0.85)),
+              bottom: BorderSide(
+                color: isDark
+                    ? AppColors.darkGlassBorder
+                    : Colors.white.withValues(alpha: 0.85),
+              ),
             ),
           ),
           child: const SizedBox.expand(),

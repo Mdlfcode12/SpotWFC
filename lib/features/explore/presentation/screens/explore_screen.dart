@@ -116,6 +116,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final bookmarkedIds = ref.watch(bookmarkedIdsProvider);
     final advancedCount = filter.activeAdvancedFilterCount;
     final topPadding = MediaQuery.paddingOf(context).top;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final textPrimary = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -129,14 +135,21 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.white.withValues(alpha: 0.72),
-                      Colors.white.withValues(alpha: 0.56),
-                    ],
+                    colors: isDark
+                        ? [
+                            AppColors.darkSurface.withValues(alpha: 0.78),
+                            AppColors.darkBackground.withValues(alpha: 0.62),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.72),
+                            Colors.white.withValues(alpha: 0.56),
+                          ],
                   ),
                   border: Border(
                     bottom: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.85),
+                      color: isDark
+                          ? AppColors.darkGlassBorder
+                          : Colors.white.withValues(alpha: 0.85),
                       width: 1.0,
                     ),
                   ),
@@ -150,15 +163,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         children: [
                           Row(
                             children: [
-                              const Expanded(
+                              Expanded(
                                 child: Text(
                                   'SpotWFC',
-                                  style: TextStyle(
-                                    color: AppColors.textPrimary,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.6,
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(
+                                        color: textPrimary,
+                                        letterSpacing: -0.6,
+                                      ),
                                 ),
                               ),
                               _LocationChipButton(
@@ -182,9 +196,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                   textInputAction: TextInputAction.search,
                                   decoration: InputDecoration(
                                     hintText: 'Cari nama kafe atau jalan...',
-                                    prefixIcon: const Icon(
+                                    prefixIcon: Icon(
                                       Icons.search_rounded,
-                                      color: AppColors.textMuted,
+                                      color: textMuted,
                                     ),
                                     suffixIcon: filter.searchQuery.isNotEmpty
                                         ? IconButton(
@@ -204,9 +218,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                           )
                                         : null,
                                     filled: true,
-                                    fillColor: Colors.white.withValues(
-                                      alpha: 0.78,
-                                    ),
+                                    fillColor: isDark
+                                        ? AppColors.darkSurfaceElevated
+                                              .withValues(alpha: 0.86)
+                                        : Colors.white.withValues(alpha: 0.78),
                                     isDense: true,
                                     contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 14,
@@ -215,23 +230,27 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(18),
                                       borderSide: BorderSide(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.9,
-                                        ),
+                                        color: isDark
+                                            ? AppColors.darkGlassBorder
+                                            : Colors.white.withValues(
+                                                alpha: 0.9,
+                                              ),
                                       ),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(18),
                                       borderSide: BorderSide(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.9,
-                                        ),
+                                        color: isDark
+                                            ? AppColors.darkGlassBorder
+                                            : Colors.white.withValues(
+                                                alpha: 0.9,
+                                              ),
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(18),
-                                      borderSide: const BorderSide(
-                                        color: AppColors.primary,
+                                      borderSide: BorderSide(
+                                        color: primary,
                                         width: 1.5,
                                       ),
                                     ),
@@ -420,6 +439,12 @@ class _LocationChipButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final primarySoft = isDark
+        ? AppColors.darkPrimarySoft
+        : AppColors.primarySoft;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -433,19 +458,24 @@ class _LocationChipButton extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                AppColors.primarySoft.withValues(alpha: 0.92),
-                Colors.white.withValues(alpha: 0.78),
+                primarySoft.withValues(alpha: 0.92),
+                (isDark ? AppColors.darkSurfaceElevated : Colors.white)
+                    .withValues(alpha: 0.8),
               ],
             ),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.92),
+              color: isDark
+                  ? primary.withValues(alpha: 0.3)
+                  : Colors.white.withValues(alpha: 0.92),
               width: 1.1,
             ),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x120C2822),
+                color: isDark
+                    ? AppColors.darkGlassShadow
+                    : const Color(0x120C2822),
                 blurRadius: 10,
-                offset: Offset(0, 3),
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -455,22 +485,18 @@ class _LocationChipButton extends StatelessWidget {
               Icon(
                 isGps ? Icons.my_location_rounded : Icons.location_on_rounded,
                 size: 14,
-                color: AppColors.primary,
+                color: primary,
               ),
               const SizedBox(width: 4),
               Text(
                 label,
-                style: const TextStyle(
-                  color: AppColors.primary,
+                style: TextStyle(
+                  color: primary,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 16,
-                color: AppColors.primary,
-              ),
+              Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: primary),
             ],
           ),
         ),
@@ -491,6 +517,15 @@ class _AdvancedFilterButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isActive = activeCount > 0;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final primarySoft = isDark
+        ? AppColors.darkPrimarySoft
+        : AppColors.primarySoft;
+    final iconColor = isActive
+        ? primary
+        : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary);
+
     return Semantics(
       button: true,
       label: isActive
@@ -515,36 +550,47 @@ class _AdvancedFilterButton extends StatelessWidget {
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [
-                            AppColors.primarySoft,
-                            Colors.white.withValues(alpha: 0.85),
+                            primarySoft,
+                            (isDark
+                                    ? AppColors.darkSurfaceElevated
+                                    : Colors.white)
+                                .withValues(alpha: 0.85),
                           ],
                         )
                       : LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [
-                            Colors.white.withValues(alpha: 0.85),
-                            Colors.white.withValues(alpha: 0.65),
-                          ],
+                          colors: isDark
+                              ? [
+                                  AppColors.darkSurfaceElevated.withValues(
+                                    alpha: 0.88,
+                                  ),
+                                  AppColors.darkSurface.withValues(alpha: 0.78),
+                                ]
+                              : [
+                                  Colors.white.withValues(alpha: 0.85),
+                                  Colors.white.withValues(alpha: 0.65),
+                                ],
                         ),
                   border: Border.all(
                     color: isActive
-                        ? AppColors.primary.withValues(alpha: 0.65)
-                        : Colors.white.withValues(alpha: 0.92),
+                        ? primary.withValues(alpha: 0.65)
+                        : (isDark
+                              ? AppColors.darkGlassBorder
+                              : Colors.white.withValues(alpha: 0.92)),
                     width: 1.2,
                   ),
-                  boxShadow: const [
+                  boxShadow: [
                     BoxShadow(
-                      color: Color(0x100C2822),
+                      color: isDark
+                          ? AppColors.darkGlassShadow
+                          : const Color(0x100C2822),
                       blurRadius: 10,
-                      offset: Offset(0, 3),
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
-                child: Icon(
-                  Icons.tune_rounded,
-                  color: isActive ? AppColors.primary : AppColors.textPrimary,
-                ),
+                child: Icon(Icons.tune_rounded, color: iconColor),
               ),
             ),
           ),

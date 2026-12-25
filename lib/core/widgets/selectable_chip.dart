@@ -19,7 +19,10 @@ class SelectableChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foregroundColor = selected ? Colors.white : AppColors.textPrimary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final foregroundColor = selected
+        ? (isDark ? AppColors.darkBackground : Colors.white)
+        : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary);
 
     return Semantics(
       button: true,
@@ -37,30 +40,47 @@ class SelectableChip extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: selected
-                  ? const LinearGradient(
+                  ? LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFF1C7A65), AppColors.primaryDark],
+                      colors: isDark
+                          ? const [Color(0xFF62C8A3), AppColors.darkPrimary]
+                          : const [
+                              AppColors.primaryLight,
+                              AppColors.primaryDark,
+                            ],
                     )
                   : LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.80),
-                        Colors.white.withValues(alpha: 0.58),
-                      ],
+                      colors: isDark
+                          ? [
+                              AppColors.darkSurfaceElevated.withValues(
+                                alpha: 0.88,
+                              ),
+                              AppColors.darkSurface.withValues(alpha: 0.78),
+                            ]
+                          : [
+                              Colors.white.withValues(alpha: 0.82),
+                              Colors.white.withValues(alpha: 0.60),
+                            ],
                     ),
               border: Border.all(
                 color: selected
-                    ? Colors.white.withValues(alpha: 0.35)
-                    : Colors.white.withValues(alpha: 0.90),
+                    ? Colors.white.withValues(alpha: isDark ? 0.28 : 0.35)
+                    : (isDark
+                          ? AppColors.darkGlassBorder
+                          : Colors.white.withValues(alpha: 0.90)),
                 width: 1.1,
               ),
               boxShadow: [
                 BoxShadow(
                   color: selected
-                      ? AppColors.primary.withValues(alpha: 0.28)
-                      : const Color(0x100C2822),
+                      ? (isDark ? AppColors.darkPrimary : AppColors.primary)
+                            .withValues(alpha: 0.26)
+                      : (isDark
+                            ? AppColors.darkGlassShadow
+                            : const Color(0x100C2822)),
                   blurRadius: selected ? 12 : 8,
                   offset: Offset(0, selected ? 4 : 2),
                 ),

@@ -79,6 +79,26 @@ class _CityPickerBottomSheetState
   Widget build(BuildContext context) {
     final activeLocation = ref.watch(userLocationProvider);
     final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final primarySoft = isDark
+        ? AppColors.darkPrimarySoft
+        : AppColors.primarySoft;
+    final unselectedFill = isDark
+        ? AppColors.darkSurfaceElevated.withValues(alpha: 0.78)
+        : Colors.white.withValues(alpha: 0.72);
+    final unselectedBorder = isDark
+        ? AppColors.darkGlassBorder
+        : Colors.white.withValues(alpha: 0.9);
+    final textSecondary = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.textSecondary;
+    final goodFg = isDark
+        ? AppColors.darkGoodForeground
+        : AppColors.goodForeground;
+    final goodBg = isDark
+        ? AppColors.darkGoodBackground
+        : AppColors.goodBackground;
 
     return LiquidGlassSheet(
       maxHeightFactor: 0.94,
@@ -103,25 +123,20 @@ class _CityPickerBottomSheetState
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(
-                  color: activeLocation.isGps
-                      ? AppColors.primary
-                      : Colors.white.withValues(alpha: 0.9),
+                  color: activeLocation.isGps ? primary : unselectedBorder,
                   width: 1.2,
                 ),
               ),
               tileColor: activeLocation.isGps
-                  ? AppColors.primarySoft.withValues(alpha: 0.85)
-                  : Colors.white.withValues(alpha: 0.72),
+                  ? primarySoft.withValues(alpha: 0.85)
+                  : unselectedFill,
               leading: _isRequestingGps
                   ? const SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(
-                      Icons.my_location_rounded,
-                      color: AppColors.primary,
-                    ),
+                  : Icon(Icons.my_location_rounded, color: primary),
               title: const Text(
                 'Gunakan GPS Saat Ini',
                 style: TextStyle(fontWeight: FontWeight.w600),
@@ -149,20 +164,16 @@ class _CityPickerBottomSheetState
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                     side: BorderSide(
-                      color: isSelected
-                          ? AppColors.primary
-                          : Colors.white.withValues(alpha: 0.9),
+                      color: isSelected ? primary : unselectedBorder,
                       width: 1.2,
                     ),
                   ),
                   tileColor: isSelected
-                      ? AppColors.primarySoft.withValues(alpha: 0.85)
-                      : Colors.white.withValues(alpha: 0.72),
+                      ? primarySoft.withValues(alpha: 0.85)
+                      : unselectedFill,
                   leading: Icon(
                     Icons.location_city_rounded,
-                    color: isSelected
-                        ? AppColors.primary
-                        : AppColors.textSecondary,
+                    color: isSelected ? primary : textSecondary,
                   ),
                   title: Row(
                     children: [
@@ -180,13 +191,13 @@ class _CityPickerBottomSheetState
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.goodBackground,
+                            color: goodBg,
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Pilot MVP',
                             style: TextStyle(
-                              color: AppColors.goodForeground,
+                              color: goodFg,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                             ),
@@ -197,10 +208,7 @@ class _CityPickerBottomSheetState
                   ),
                   subtitle: Text(preset.province),
                   trailing: isSelected
-                      ? const Icon(
-                          Icons.check_circle_rounded,
-                          color: AppColors.primary,
-                        )
+                      ? Icon(Icons.check_circle_rounded, color: primary)
                       : null,
                   onTap: () => Navigator.of(context).pop(preset),
                 );
@@ -336,12 +344,12 @@ class _RequestCityDialogState extends State<_RequestCityDialog> {
         FilledButton(
           onPressed: _isSubmitting ? null : _submit,
           child: _isSubmitting
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onPrimary,
                   ),
                 )
               : const Text('Kirim'),

@@ -21,6 +21,7 @@ class PhotoPickerSection extends StatelessWidget {
   final ValueChanged<int> onRemoveAt;
 
   void _showSourceSheet(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -32,10 +33,7 @@ class PhotoPickerSection extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(
-                Icons.photo_library_outlined,
-                color: AppColors.primary,
-              ),
+              leading: Icon(Icons.photo_library_outlined, color: primary),
               title: const Text(
                 'Pilih dari Galeri',
                 style: TextStyle(fontWeight: FontWeight.w600),
@@ -47,10 +45,7 @@ class PhotoPickerSection extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const Icon(
-                Icons.photo_camera_outlined,
-                color: AppColors.primary,
-              ),
+              leading: Icon(Icons.photo_camera_outlined, color: primary),
               title: const Text(
                 'Ambil Foto dari Kamera',
                 style: TextStyle(fontWeight: FontWeight.w600),
@@ -107,6 +102,13 @@ class _PhotoThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor = isDark
+        ? AppColors.darkSurfaceElevated
+        : AppColors.surfaceMuted;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.border;
+    final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
+
     return SizedBox(
       width: 96,
       height: 96,
@@ -117,17 +119,17 @@ class _PhotoThumbnail extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
-                border: Border.all(color: AppColors.border),
+                color: surfaceColor,
+                border: Border.all(color: borderColor),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Image.memory(
                 photo.bytes,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const Center(
+                errorBuilder: (_, _, _) => Center(
                   child: Icon(
                     Icons.image_outlined,
-                    color: AppColors.textMuted,
+                    color: mutedColor,
                     size: 28,
                   ),
                 ),
@@ -197,6 +199,12 @@ class _AddPhotoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final primarySoft = isDark
+        ? AppColors.darkPrimarySoft
+        : AppColors.primarySoft;
+
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(16),
@@ -213,29 +221,28 @@ class _AddPhotoTile extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                AppColors.primarySoft.withValues(alpha: 0.9),
-                Colors.white.withValues(alpha: 0.72),
+                primarySoft.withValues(alpha: 0.9),
+                (isDark ? AppColors.darkSurfaceElevated : Colors.white)
+                    .withValues(alpha: 0.72),
               ],
             ),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.92),
+              color: isDark
+                  ? AppColors.darkGlassBorder
+                  : Colors.white.withValues(alpha: 0.92),
               width: 1.3,
             ),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                Icons.add_a_photo_outlined,
-                color: AppColors.primary,
-                size: 24,
-              ),
+              Icon(Icons.add_a_photo_outlined, color: primary, size: 24),
               const SizedBox(height: 6),
               Text(
                 'Tambah Foto\n($currentCount/$maxCount)',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.primary,
+                style: TextStyle(
+                  color: primary,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                 ),

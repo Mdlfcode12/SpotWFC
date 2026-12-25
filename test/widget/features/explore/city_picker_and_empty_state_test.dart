@@ -81,13 +81,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Belum ada spot yang cocok'), findsNothing);
 
-      // Toggle quick-filter chips.
+      // Toggle quick-filter chips deterministically across all hours.
       await tester.tap(find.text('Buka Sekarang').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Reset Filter'), findsNothing);
+
+      // Clear Open Now before combining WFC metrics so the assertion does not
+      // depend on wall-clock time (e.g. after 23:00 WIB).
+      await tester.tap(find.text('Buka Sekarang').first);
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Colokan Banyak').first);
       await tester.tap(find.text('Wi-Fi Kencang').first);
       await tester.tap(find.text('Tenang').first);
       await tester.pumpAndSettle();
-      expect(find.text('Reset Filter').evaluate().isEmpty, isTrue);
+      expect(find.text('Reset Filter'), findsNothing);
     },
   );
 }

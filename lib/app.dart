@@ -17,6 +17,8 @@ class SpotWfcApp extends ConsumerWidget {
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.system,
       home: hasCompletedOnboarding
           ? const MainShellScreen()
           : const LocationPermissionScreen(),

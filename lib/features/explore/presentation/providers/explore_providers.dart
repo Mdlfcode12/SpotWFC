@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spot_wfc/core/config/app_config.dart';
 import 'package:spot_wfc/core/services/external_map_launcher.dart';
+import 'package:spot_wfc/core/services/spot_share_service.dart';
 import 'package:spot_wfc/core/utils/distance_calculator.dart';
 import 'package:spot_wfc/features/bookmarks/presentation/providers/bookmark_providers.dart';
 import 'package:spot_wfc/features/explore/data/datasources/local_seed_cafe_datasource.dart';
@@ -45,6 +46,10 @@ final mapTileStyleProvider = StateProvider<MapTileStyle>(
 
 final externalMapLauncherProvider = Provider<ExternalMapLauncher>(
   (ref) => const UrlExternalMapLauncher(),
+);
+
+final spotShareServiceProvider = Provider<SpotShareService>(
+  (ref) => const UrlSpotShareService(),
 );
 
 final exploreViewModeProvider = StateProvider<ExploreViewMode>(

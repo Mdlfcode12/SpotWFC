@@ -78,6 +78,18 @@ class _ReportCafeBottomSheetState
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final primarySoft = isDark
+        ? AppColors.darkPrimarySoft
+        : AppColors.primarySoft;
+    final unselectedFill = isDark
+        ? AppColors.darkSurfaceElevated.withValues(alpha: 0.78)
+        : Colors.white.withValues(alpha: 0.72);
+    final unselectedBorder = isDark
+        ? AppColors.darkGlassBorder
+        : Colors.white.withValues(alpha: 0.9);
+    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
 
     return LiquidGlassSheet(
       maxHeightFactor: 0.94,
@@ -106,22 +118,18 @@ class _ReportCafeBottomSheetState
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                     side: BorderSide(
-                      color: _selectedType == type
-                          ? AppColors.primary
-                          : Colors.white.withValues(alpha: 0.9),
+                      color: _selectedType == type ? primary : unselectedBorder,
                       width: 1.2,
                     ),
                   ),
                   tileColor: _selectedType == type
-                      ? AppColors.primarySoft.withValues(alpha: 0.85)
-                      : Colors.white.withValues(alpha: 0.72),
+                      ? primarySoft.withValues(alpha: 0.85)
+                      : unselectedFill,
                   leading: Icon(
                     _selectedType == type
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_off_rounded,
-                    color: _selectedType == type
-                        ? AppColors.primary
-                        : AppColors.textMuted,
+                    color: _selectedType == type ? primary : textMuted,
                   ),
                   title: Text(
                     type.label,
@@ -153,12 +161,12 @@ class _ReportCafeBottomSheetState
               child: FilledButton(
                 onPressed: _isSubmitting ? null : _submit,
                 child: _isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       )
                     : const Text('Kirim Laporan'),

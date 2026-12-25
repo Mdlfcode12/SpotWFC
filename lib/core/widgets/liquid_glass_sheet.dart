@@ -26,6 +26,7 @@ class LiquidGlassSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     const topRadius = BorderRadius.vertical(top: Radius.circular(30));
     final innerPadding = padding;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -36,15 +37,22 @@ class LiquidGlassSheet extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
           child: DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               borderRadius: topRadius,
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xE8FFFFFF), Color(0xD8F2F7F9)],
+                colors: isDark
+                    ? const [Color(0xEA1E2228), Color(0xDF14171B)]
+                    : const [Color(0xE8FFFFFF), Color(0xD8F2F5F2)],
               ),
               border: Border(
-                top: BorderSide(color: AppColors.glassBorder, width: 1.4),
+                top: BorderSide(
+                  color: isDark
+                      ? AppColors.darkGlassBorder
+                      : AppColors.glassBorder,
+                  width: 1.4,
+                ),
               ),
             ),
             child: SafeArea(
@@ -58,7 +66,11 @@ class LiquidGlassSheet extends StatelessWidget {
                       width: 40,
                       height: 4.5,
                       decoration: BoxDecoration(
-                        color: AppColors.textMuted.withValues(alpha: 0.35),
+                        color:
+                            (isDark
+                                    ? AppColors.darkTextMuted
+                                    : AppColors.textMuted)
+                                .withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),

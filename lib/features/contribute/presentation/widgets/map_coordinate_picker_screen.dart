@@ -129,7 +129,9 @@ class _MapCoordinatePickerScreenState
               size: 46,
               blurSigma: 18,
               tooltip: 'Gunakan GPS Saya',
-              iconColor: AppColors.primary,
+              iconColor: Theme.of(context).brightness == Brightness.dark
+                  ? AppColors.darkPrimary
+                  : AppColors.primary,
               isLoading: _isLocating,
               onPressed: _moveToGps,
               icon: const Icon(Icons.my_location_rounded),
@@ -148,20 +150,15 @@ class _MapCoordinatePickerScreenState
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Geser peta hingga pin tepat di lokasi kafe',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '$latText, $lngText',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontFeatures: AppColors.tabularFigures,
                       ),
                     ),
                     const SizedBox(height: 12),

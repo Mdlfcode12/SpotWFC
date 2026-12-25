@@ -103,45 +103,55 @@ class _LocationPermissionScreenState
                       ),
                       if (feedback != null) ...[
                         const SizedBox(height: 18),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.moderateBackground.withValues(
-                              alpha: 0.9,
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: AppColors.moderateForeground.withValues(
-                                alpha: 0.2,
-                              ),
-                            ),
-                          ),
-                          child: Column(
-                            children: [
-                              Text(
-                                feedback,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AppColors.moderateForeground,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
+                        Builder(
+                          builder: (context) {
+                            final isDark =
+                                Theme.of(context).brightness == Brightness.dark;
+                            final modFg = isDark
+                                ? AppColors.darkModerateForeground
+                                : AppColors.moderateForeground;
+                            final modBg = isDark
+                                ? AppColors.darkModerateBackground
+                                : AppColors.moderateBackground;
+                            return Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: modBg.withValues(alpha: 0.92),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: modFg.withValues(alpha: 0.24),
                                 ),
                               ),
-                              if (_showSettingsAction) ...[
-                                const SizedBox(height: 8),
-                                TextButton.icon(
-                                  onPressed: () => ref
-                                      .read(locationServiceProvider)
-                                      .openLocationSettings(),
-                                  icon: const Icon(
-                                    Icons.settings_outlined,
-                                    size: 18,
+                              child: Column(
+                                children: [
+                                  Text(
+                                    feedback,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: modFg,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
-                                  label: const Text('Buka Pengaturan Lokasi'),
-                                ),
-                              ],
-                            ],
-                          ),
+                                  if (_showSettingsAction) ...[
+                                    const SizedBox(height: 8),
+                                    TextButton.icon(
+                                      onPressed: () => ref
+                                          .read(locationServiceProvider)
+                                          .openLocationSettings(),
+                                      icon: const Icon(
+                                        Icons.settings_outlined,
+                                        size: 18,
+                                      ),
+                                      label: const Text(
+                                        'Buka Pengaturan Lokasi',
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ],
@@ -154,12 +164,12 @@ class _LocationPermissionScreenState
                   child: FilledButton.icon(
                     onPressed: _isLoading ? null : _handleRequestPermission,
                     icon: _isLoading
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: Theme.of(context).colorScheme.onPrimary,
                             ),
                           )
                         : const Icon(Icons.my_location_rounded),
@@ -191,6 +201,9 @@ class _GlassHeroMedallion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+
     return SizedBox(
       width: 164,
       height: 164,
@@ -203,23 +216,16 @@ class _GlassHeroMedallion extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: RadialGradient(
-                colors: [
-                  AppColors.primaryLight.withValues(alpha: 0.22),
-                  Colors.transparent,
-                ],
+                colors: [primary.withValues(alpha: 0.22), Colors.transparent],
               ),
             ),
           ),
-          const LiquidGlassContainer(
+          LiquidGlassContainer(
             shape: BoxShape.circle,
             blurSigma: 22,
             borderWidth: 1.6,
-            padding: EdgeInsets.all(34),
-            child: Icon(
-              Icons.local_cafe_rounded,
-              size: 60,
-              color: AppColors.primary,
-            ),
+            padding: const EdgeInsets.all(34),
+            child: Icon(Icons.local_cafe_rounded, size: 60, color: primary),
           ),
           Positioned(
             right: 20,

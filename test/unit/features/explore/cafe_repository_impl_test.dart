@@ -43,7 +43,7 @@ void main() {
         radiusMeters: 10000,
         city: 'Purwokerto',
       );
-      expect(nearby.length, 12);
+      expect(nearby.length, 30);
 
       final byId = await repo.getCafesByIds(
         const ['10000000-0000-4000-8000-000000000001'],

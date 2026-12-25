@@ -23,6 +23,11 @@ class EmptyStateView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final primarySoft = isDark
+        ? AppColors.darkPrimarySoft
+        : AppColors.primarySoft;
     final buttonLabel = actionLabel;
     final buttonCallback = onAction;
 
@@ -42,24 +47,23 @@ class EmptyStateView extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [
-                      AppColors.primarySoft,
-                      AppColors.primarySoft.withValues(alpha: 0.35),
-                    ],
+                    colors: [primarySoft, primarySoft.withValues(alpha: 0.35)],
                   ),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: isDark
+                        ? AppColors.darkGlassBorder
+                        : Colors.white.withValues(alpha: 0.9),
                     width: 1.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.14),
+                      color: primary.withValues(alpha: 0.16),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
                   ],
                 ),
-                child: Icon(icon, size: 30, color: AppColors.primary),
+                child: Icon(icon, size: 30, color: primary),
               ),
               const SizedBox(height: 14),
               Text(

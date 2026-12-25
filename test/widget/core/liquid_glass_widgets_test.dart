@@ -121,4 +121,53 @@ void main() {
 
     expect(find.byType(BackdropFilter), findsOneWidget);
   });
+
+  testWidgets('Liquid Glass primitives render properly in dark theme', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: Scaffold(
+          appBar: AppBar(
+            title: const Text('Dark Glass'),
+            flexibleSpace: const LiquidGlassAppBarBackground(),
+          ),
+          body: LiquidGlassBackground(
+            child: Column(
+              children: [
+                const LiquidGlassContainer(
+                  enableBlur: true,
+                  padding: EdgeInsets.all(12),
+                  child: Text('Dark Blurred'),
+                ),
+                const LiquidGlassContainer(
+                  enableBlur: false,
+                  tintColor: Colors.teal,
+                  padding: EdgeInsets.all(12),
+                  child: Text('Dark Fast'),
+                ),
+                LiquidGlassIconButton(
+                  icon: const Icon(Icons.bookmark_rounded),
+                  tooltip: 'Simpan',
+                  onPressed: () {},
+                ),
+                const LiquidGlassSheet(
+                  padding: EdgeInsets.all(12),
+                  child: Text('Dark Sheet'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Dark Glass'), findsOneWidget);
+    expect(find.text('Dark Blurred'), findsOneWidget);
+    expect(find.text('Dark Fast'), findsOneWidget);
+    expect(find.byTooltip('Simpan'), findsOneWidget);
+    expect(find.text('Dark Sheet'), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNWidgets(4));
+  });
 }

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:spot_wfc/core/constants/app_colors.dart';
 import 'package:spot_wfc/core/services/external_map_launcher.dart';
+import 'package:spot_wfc/core/services/spot_share_service.dart';
 import 'package:spot_wfc/core/utils/currency_formatter.dart';
 import 'package:spot_wfc/core/utils/opening_hours_helper.dart';
 import 'package:spot_wfc/core/widgets/liquid_glass_background.dart';
@@ -84,12 +85,17 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
       lng: cafe.lng,
       googleMapsUrl: cafe.googleMapsUrl,
     );
-    final summary =
-        '${cafe.name} (${cafe.city})\n'
-        '${cafe.outletStatus.shortLabel} • ${cafe.wifiSpeed.shortLabel} • '
-        '${cafe.noiseLevel.shortLabel}\n'
-        '${CurrencyFormatter.formatCompactPrice(cafe.minPrice)}\n'
-        '$uri';
+    final summary = UrlSpotShareService.buildShareMessage(
+      cafe: cafe,
+      mapsUri: uri,
+    );
+
+    final launched = await ref
+        .read(spotShareServiceProvider)
+        .shareToWhatsApp(summary);
+    if (launched || !mounted) {
+      return;
+    }
 
     await Clipboard.setData(ClipboardData(text: summary));
     if (!mounted) {
@@ -136,6 +142,37 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
     final enableTiles = ref.watch(enableMapTilesProvider);
     final tileStyle = ref.watch(mapTileStyleProvider);
     final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final primarySoft = isDark
+        ? AppColors.darkPrimarySoft
+        : AppColors.primarySoft;
+    final secondary = isDark ? AppColors.darkSecondary : AppColors.secondary;
+    final secondarySoft = isDark
+        ? AppColors.darkSecondarySoft
+        : AppColors.secondarySoft;
+    final goodFg = isDark
+        ? AppColors.darkGoodForeground
+        : AppColors.goodForeground;
+    final goodBg = isDark
+        ? AppColors.darkGoodBackground
+        : AppColors.goodBackground;
+    final closedFg = isDark
+        ? AppColors.darkClosedForeground
+        : AppColors.closedForeground;
+    final closedBg = isDark
+        ? AppColors.darkClosedBackground
+        : AppColors.closedBackground;
+    final textPrimary = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.textSecondary;
+    final textMuted = isDark ? AppColors.darkTextMuted : AppColors.textMuted;
+    final glassRim = isDark
+        ? AppColors.darkGlassBorder
+        : Colors.white.withValues(alpha: 0.88);
     final slideCount = cafe.photos.isNotEmpty ? cafe.photos.length : 3;
 
     return LiquidGlassBackground(
@@ -173,18 +210,17 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.primarySoft.withValues(alpha: 0.9),
+                          color: primarySoft.withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.85),
-                          ),
+                          border: Border.all(color: glassRim),
                         ),
                         child: Text(
                           cafe.formattedDistance,
-                          style: const TextStyle(
-                            color: AppColors.primary,
+                          style: TextStyle(
+                            color: primary,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
+                            fontFeatures: AppColors.tabularFigures,
                           ),
                         ),
                       ),
@@ -194,11 +230,7 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.place_outlined,
-                        size: 16,
-                        color: AppColors.textMuted,
-                      ),
+                      Icon(Icons.place_outlined, size: 16, color: textMuted),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(cafe.address, style: textTheme.bodyMedium),
@@ -217,15 +249,11 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: isOpen
-                              ? AppColors.goodBackground.withValues(alpha: 0.92)
-                              : AppColors.closedBackground.withValues(
-                                  alpha: 0.92,
-                                ),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.86),
+                          color: (isOpen ? goodBg : closedBg).withValues(
+                            alpha: 0.92,
                           ),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: glassRim),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -234,9 +262,7 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                               width: 7,
                               height: 7,
                               decoration: BoxDecoration(
-                                color: isOpen
-                                    ? AppColors.goodForeground
-                                    : AppColors.closedForeground,
+                                color: isOpen ? goodFg : closedFg,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -244,9 +270,7 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                             Text(
                               isOpen ? 'Buka Sekarang' : 'Sedang Tutup',
                               style: TextStyle(
-                                color: isOpen
-                                    ? AppColors.goodForeground
-                                    : AppColors.closedForeground,
+                                color: isOpen ? goodFg : closedFg,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -260,20 +284,17 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.secondarySoft.withValues(
-                            alpha: 0.92,
-                          ),
+                          color: secondarySoft.withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.86),
-                          ),
+                          border: Border.all(color: glassRim),
                         ),
                         child: Text(
                           'Termurah ${CurrencyFormatter.formatRupiah(cafe.minPrice)}',
-                          style: const TextStyle(
-                            color: AppColors.secondary,
+                          style: TextStyle(
+                            color: secondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
+                            fontFeatures: AppColors.tabularFigures,
                           ),
                         ),
                       ),
@@ -300,10 +321,10 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.schedule_rounded,
                                     size: 18,
-                                    color: AppColors.primary,
+                                    color: primary,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -316,7 +337,7 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                                     _isHoursExpanded
                                         ? Icons.expand_less_rounded
                                         : Icons.expand_more_rounded,
-                                    color: AppColors.textSecondary,
+                                    color: textSecondary,
                                   ),
                                 ],
                               ),
@@ -324,9 +345,11 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                           ),
                         ),
                         if (_isHoursExpanded) ...[
-                          const Divider(
+                          Divider(
                             height: 1,
-                            color: AppColors.glassBorderSubtle,
+                            color: isDark
+                                ? AppColors.darkGlassBorderSubtle
+                                : AppColors.glassBorderSubtle,
                           ),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
@@ -348,8 +371,8 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                                                       ? FontWeight.w700
                                                       : FontWeight.w400,
                                                   color: dayKey == todayKey
-                                                      ? AppColors.primary
-                                                      : AppColors.textSecondary,
+                                                      ? primary
+                                                      : textSecondary,
                                                 ),
                                           ),
                                         ),
@@ -363,8 +386,10 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                                                 ? FontWeight.w700
                                                 : FontWeight.w400,
                                             color: dayKey == todayKey
-                                                ? AppColors.primary
-                                                : AppColors.textPrimary,
+                                                ? primary
+                                                : textPrimary,
+                                            fontFeatures:
+                                                AppColors.tabularFigures,
                                           ),
                                         ),
                                       ],
@@ -447,17 +472,20 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.78),
+                              color: isDark
+                                  ? AppColors.darkSurfaceElevated.withValues(
+                                      alpha: 0.9,
+                                    )
+                                  : Colors.white.withValues(alpha: 0.78),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.92),
-                                width: 1.1,
-                              ),
-                              boxShadow: const [
+                              border: Border.all(color: glassRim, width: 1.1),
+                              boxShadow: [
                                 BoxShadow(
-                                  color: Color(0x0E0C2822),
+                                  color: isDark
+                                      ? AppColors.darkGlassShadow
+                                      : const Color(0x0E0C2822),
                                   blurRadius: 8,
-                                  offset: Offset(0, 3),
+                                  offset: const Offset(0, 3),
                                 ),
                               ],
                             ),
@@ -467,15 +495,15 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                                 Icon(
                                   _facilityIcon(facility),
                                   size: 16,
-                                  color: AppColors.primary,
+                                  color: primary,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
                                   facility.label,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
+                                    color: textPrimary,
                                   ),
                                 ),
                               ],
@@ -490,15 +518,14 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                   Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        width: 1.5,
-                      ),
-                      boxShadow: const [
+                      border: Border.all(color: glassRim, width: 1.5),
+                      boxShadow: [
                         BoxShadow(
-                          color: AppColors.glassShadow,
+                          color: isDark
+                              ? AppColors.darkGlassShadow
+                              : AppColors.glassShadow,
                           blurRadius: 18,
-                          offset: Offset(0, 6),
+                          offset: const Offset(0, 6),
                         ),
                       ],
                     ),
@@ -523,16 +550,20 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                                     userAgentPackageName: 'com.spotwfc.app',
                                   )
                                 else
-                                  const ColoredBox(color: Color(0xFFE8ECE9)),
+                                  ColoredBox(
+                                    color: isDark
+                                        ? AppColors.darkSurfaceElevated
+                                        : const Color(0xFFE8ECE9),
+                                  ),
                                 MarkerLayer(
                                   markers: [
                                     Marker(
                                       point: LatLng(cafe.lat, cafe.lng),
                                       width: 40,
                                       height: 40,
-                                      child: const Icon(
+                                      child: Icon(
                                         Icons.location_on_rounded,
-                                        color: AppColors.primary,
+                                        color: primary,
                                         size: 36,
                                       ),
                                     ),
@@ -564,21 +595,22 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                                               vertical: 5.5,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: Colors.white.withValues(
-                                                alpha: 0.82,
-                                              ),
+                                              color:
+                                                  (isDark
+                                                          ? AppColors
+                                                                .darkSurfaceElevated
+                                                          : Colors.white)
+                                                      .withValues(alpha: 0.86),
                                               borderRadius:
                                                   BorderRadius.circular(999),
                                               border: Border.all(
-                                                color: Colors.white.withValues(
-                                                  alpha: 0.92,
-                                                ),
+                                                color: glassRim,
                                               ),
                                             ),
-                                            child: const Text(
+                                            child: Text(
                                               'Ketuk untuk rute',
                                               style: TextStyle(
-                                                color: AppColors.primary,
+                                                color: primary,
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w700,
                                               ),
@@ -629,12 +661,17 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                         padding: EdgeInsets.zero,
                         side: BorderSide(
                           color: isBookmarked
-                              ? AppColors.primary
-                              : AppColors.glassBorderSubtle,
+                              ? primary
+                              : (isDark
+                                    ? AppColors.darkGlassBorderSubtle
+                                    : AppColors.glassBorderSubtle),
                         ),
                         backgroundColor: isBookmarked
-                            ? AppColors.primarySoft.withValues(alpha: 0.9)
-                            : Colors.white.withValues(alpha: 0.72),
+                            ? primarySoft.withValues(alpha: 0.9)
+                            : (isDark
+                                      ? AppColors.darkSurfaceElevated
+                                      : Colors.white)
+                                  .withValues(alpha: 0.72),
                         shape: const CircleBorder(),
                       ),
                       onPressed: () => ref
@@ -648,9 +685,7 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                           isBookmarked
                               ? Icons.bookmark_rounded
                               : Icons.bookmark_border_rounded,
-                          color: isBookmarked
-                              ? AppColors.primary
-                              : AppColors.textPrimary,
+                          color: isBookmarked ? primary : textPrimary,
                         ),
                       ),
                     ),

@@ -10,7 +10,9 @@ import 'package:spot_wfc/features/explore/presentation/screens/cafe_detail_scree
 /// Offline-first Saved Spots screen with iOS Liquid Glass frosted AppBar
 /// (PRD Section 4.2, Tab 2).
 class BookmarksScreen extends ConsumerWidget {
-  const BookmarksScreen({super.key});
+  const BookmarksScreen({super.key, this.onExploreTap});
+
+  final VoidCallback? onExploreTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,12 +36,14 @@ class BookmarksScreen extends ConsumerWidget {
         ),
       ),
       body: bookmarkedIds.isEmpty
-          ? const EmptyStateView(
+          ? EmptyStateView(
               icon: Icons.bookmark_border_rounded,
               title: 'Belum ada spot tersimpan',
               description:
                   'Ketuk ikon bookmark pada kartu kafe untuk menyimpan daftar '
                   'WFC favoritmu langsung di perangkat tanpa perlu login.',
+              actionLabel: onExploreTap != null ? 'Mulai Eksplorasi' : null,
+              onAction: onExploreTap,
             )
           : cafesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),

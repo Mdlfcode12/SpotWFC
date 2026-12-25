@@ -203,7 +203,9 @@ class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
                 size: 44,
                 blurSigma: 18,
                 tooltip: 'Perbarui & pusatkan lokasi GPS',
-                iconColor: AppColors.primary,
+                iconColor: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.darkPrimary
+                    : AppColors.primary,
                 isLoading: _isRefreshingGps,
                 onPressed: _refreshAndRecenter,
                 icon: const Icon(Icons.my_location_rounded),
@@ -213,7 +215,6 @@ class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
                 size: 44,
                 blurSigma: 18,
                 tooltip: 'Ganti gaya peta (${tileStyle.label})',
-                iconColor: AppColors.textPrimary,
                 onPressed: _toggleMapStyle,
                 icon: const Icon(Icons.layers_outlined),
               ),
@@ -328,6 +329,7 @@ class _CafeMapPin extends StatelessWidget {
                         color: foreground,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
+                        fontFeatures: AppColors.tabularFigures,
                       ),
                     ),
                   ),
@@ -371,7 +373,9 @@ class _MapMiniCafeCard extends StatelessWidget {
       now: DateTime.now(),
       isOpen24Hours: cafe.isOpen24Hours,
     );
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final textTheme = Theme.of(context).textTheme;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
 
     return LiquidGlassContainer(
       blurSigma: 20,
@@ -407,9 +411,14 @@ class _MapMiniCafeCard extends StatelessWidget {
                             '${CurrencyFormatter.formatCompactPrice(cafe.minPrice)}',
                             style: textTheme.bodySmall?.copyWith(
                               color: isOpen
-                                  ? AppColors.goodForeground
-                                  : AppColors.closedForeground,
+                                  ? (isDark
+                                        ? AppColors.darkGoodForeground
+                                        : AppColors.goodForeground)
+                                  : (isDark
+                                        ? AppColors.darkClosedForeground
+                                        : AppColors.closedForeground),
                               fontWeight: FontWeight.w700,
+                              fontFeatures: AppColors.tabularFigures,
                             ),
                           ),
                         ],
@@ -426,8 +435,10 @@ class _MapMiniCafeCard extends StatelessWidget {
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_border_rounded,
                         color: isBookmarked
-                            ? AppColors.primary
-                            : AppColors.textPrimary,
+                            ? primary
+                            : (isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.textPrimary),
                       ),
                     ),
                     IconButton(

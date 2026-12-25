@@ -267,14 +267,13 @@ class _ContributeScreenState extends ConsumerState<ContributeScreen> {
 
   Future<void> _showSuccessDialog(ContributionRecord record) {
     final isOnline = record.status == ContributionStatus.submittedOnline;
+    final goodFg = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.darkGoodForeground
+        : AppColors.goodForeground;
     return showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(
-          Icons.check_circle_rounded,
-          color: AppColors.goodForeground,
-          size: 40,
-        ),
+        icon: Icon(Icons.check_circle_rounded, color: goodFg, size: 40),
         title: const Text('Usulan Spot Diterima!'),
         content: Text(
           isOnline
@@ -453,18 +452,22 @@ class _ContributeScreenState extends ConsumerState<ContributeScreen> {
                 ),
                 if (_coordFromUrl) ...[
                   const SizedBox(height: 6),
-                  const Row(
+                  Row(
                     children: [
                       Icon(
                         Icons.check_circle_rounded,
                         size: 16,
-                        color: AppColors.goodForeground,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppColors.darkGoodForeground
+                            : AppColors.goodForeground,
                       ),
-                      SizedBox(width: 6),
+                      const SizedBox(width: 6),
                       Text(
                         'Koordinat terdeteksi dari URL',
                         style: TextStyle(
-                          color: AppColors.goodForeground,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.darkGoodForeground
+                              : AppColors.goodForeground,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -476,10 +479,16 @@ class _ContributeScreenState extends ConsumerState<ContributeScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.primarySoft.withValues(alpha: 0.55),
+                    color:
+                        (Theme.of(context).brightness == Brightness.dark
+                                ? AppColors.darkPrimarySoft
+                                : AppColors.primarySoft)
+                            .withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.88),
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.darkGlassBorder
+                          : Colors.white.withValues(alpha: 0.88),
                       width: 1.1,
                     ),
                   ),
@@ -488,10 +497,13 @@ class _ContributeScreenState extends ConsumerState<ContributeScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.location_on_rounded,
                             size: 18,
-                            color: AppColors.primary,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? AppColors.darkPrimary
+                                : AppColors.primary,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -624,12 +636,12 @@ class _ContributeScreenState extends ConsumerState<ContributeScreen> {
               child: FilledButton.icon(
                 onPressed: _isSubmitting ? null : _submit,
                 icon: _isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       )
                     : const Icon(Icons.send_rounded),
@@ -692,20 +704,23 @@ class _PendingHistoryBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final latest = submissions.first;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final modFg = isDark
+        ? AppColors.darkModerateForeground
+        : AppColors.moderateForeground;
+
     return LiquidGlassContainer(
       enableBlur: false,
       borderRadius: BorderRadius.circular(18),
-      tintColor: AppColors.moderateForeground,
-      borderColor: Colors.white.withValues(alpha: 0.88),
+      tintColor: modFg,
+      borderColor: isDark
+          ? AppColors.darkGlassBorder
+          : Colors.white.withValues(alpha: 0.88),
       padding: const EdgeInsets.all(14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.hourglass_top_rounded,
-            color: AppColors.moderateForeground,
-            size: 20,
-          ),
+          Icon(Icons.hourglass_top_rounded, color: modFg, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -713,8 +728,8 @@ class _PendingHistoryBanner extends StatelessWidget {
               children: [
                 Text(
                   '${submissions.length} Usulan Menunggu Moderasi (Pending)',
-                  style: const TextStyle(
-                    color: AppColors.moderateForeground,
+                  style: TextStyle(
+                    color: modFg,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
@@ -723,10 +738,7 @@ class _PendingHistoryBanner extends StatelessWidget {
                 Text(
                   'Terakhir: ${latest.name} (${latest.city}) • '
                   '${latest.status.label}',
-                  style: const TextStyle(
-                    color: AppColors.moderateForeground,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: modFg, fontSize: 12),
                 ),
               ],
             ),

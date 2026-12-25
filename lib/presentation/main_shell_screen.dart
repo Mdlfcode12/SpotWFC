@@ -17,12 +17,17 @@ class MainShellScreen extends StatefulWidget {
 
 class _MainShellScreenState extends State<MainShellScreen> {
   int _currentIndex = 0;
+  late final List<Widget> _pages;
 
-  static const List<Widget> _pages = [
-    ExploreScreen(),
-    BookmarksScreen(),
-    ContributeScreen(),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _pages = [
+      const ExploreScreen(),
+      BookmarksScreen(onExploreTap: () => setState(() => _currentIndex = 0)),
+      const ContributeScreen(),
+    ];
+  }
 
   static const List<_NavTabItem> _tabs = [
     _NavTabItem(
@@ -123,7 +128,11 @@ class _LiquidGlassTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isSelected ? AppColors.primary : AppColors.textSecondary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primary;
+    final color = isSelected
+        ? primary
+        : (isDark ? AppColors.darkTextSecondary : AppColors.textSecondary);
 
     return Semantics(
       button: true,
@@ -145,15 +154,22 @@ class _LiquidGlassTabButton extends StatelessWidget {
                   ? LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        AppColors.primary.withValues(alpha: 0.16),
-                        AppColors.primaryLight.withValues(alpha: 0.10),
-                      ],
+                      colors: isDark
+                          ? [
+                              AppColors.darkPrimary.withValues(alpha: 0.22),
+                              AppColors.darkPrimarySoft.withValues(alpha: 0.55),
+                            ]
+                          : [
+                              AppColors.primary.withValues(alpha: 0.16),
+                              AppColors.primaryLight.withValues(alpha: 0.10),
+                            ],
                     )
                   : null,
               border: isSelected
                   ? Border.all(
-                      color: Colors.white.withValues(alpha: 0.72),
+                      color: isDark
+                          ? AppColors.darkPrimary.withValues(alpha: 0.28)
+                          : Colors.white.withValues(alpha: 0.72),
                       width: 1.0,
                     )
                   : null,
