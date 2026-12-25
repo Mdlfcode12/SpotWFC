@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spot_wfc/core/constants/app_colors.dart';
+import 'package:spot_wfc/core/widgets/liquid_glass_sheet.dart';
 import 'package:spot_wfc/features/explore/domain/entities/cafe_report.dart';
 import 'package:spot_wfc/features/explore/presentation/providers/explore_providers.dart';
 
-/// Opens a modal bottom sheet to report outdated or inaccurate cafe data
-/// (PRD Section 4.2).
+/// Opens a Liquid Glass modal bottom sheet to report outdated or inaccurate
+/// cafe data (PRD Section 4.2).
 Future<bool?> showReportCafeBottomSheet(
   BuildContext context, {
   required String cafeId,
@@ -14,10 +15,9 @@ Future<bool?> showReportCafeBottomSheet(
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    backgroundColor: Colors.transparent,
+    barrierColor: liquidGlassBarrierColor,
+    elevation: 0,
     builder: (_) => _ReportCafeBottomSheet(cafeId: cafeId, cafeName: cafeName),
   );
 }
@@ -77,102 +77,94 @@ class _ReportCafeBottomSheetState
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottomInset),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
+    return LiquidGlassSheet(
+      maxHeightFactor: 0.94,
+      padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + bottomInset),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Laporkan Perubahan Info', style: textTheme.headlineSmall),
+            const SizedBox(height: 2),
+            Text(
+              widget.cafeName,
+              style: textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 16),
-              Text('Laporkan Perubahan Info', style: textTheme.headlineSmall),
-              const SizedBox(height: 4),
-              Text(
-                widget.cafeName,
-                style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 16),
-              for (final type in CafeReportType.values)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    dense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(
-                        color: _selectedType == type
-                            ? AppColors.primary
-                            : AppColors.border,
-                      ),
-                    ),
-                    tileColor: _selectedType == type
-                        ? AppColors.primarySoft
-                        : AppColors.surface,
-                    leading: Icon(
-                      _selectedType == type
-                          ? Icons.radio_button_checked_rounded
-                          : Icons.radio_button_off_rounded,
+            ),
+            const SizedBox(height: 10),
+            for (final type in CafeReportType.values)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: ListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(
                       color: _selectedType == type
                           ? AppColors.primary
-                          : AppColors.textMuted,
+                          : Colors.white.withValues(alpha: 0.9),
+                      width: 1.2,
                     ),
-                    title: Text(
-                      type.label,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    onTap: () => setState(() => _selectedType = type),
                   ),
-                ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _noteController,
-                maxLines: 3,
-                maxLength: 300,
-                decoration: InputDecoration(
-                  labelText: 'Catatan Tambahan (Opsional)',
-                  hintText:
-                      'Contoh: Jam tutup pindah jadi 21.00 atau Wi-Fi sedang gangguan.',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  tileColor: _selectedType == type
+                      ? AppColors.primarySoft.withValues(alpha: 0.85)
+                      : Colors.white.withValues(alpha: 0.72),
+                  leading: Icon(
+                    _selectedType == type
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    color: _selectedType == type
+                        ? AppColors.primary
+                        : AppColors.textMuted,
                   ),
+                  title: Text(
+                    type.label,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: () => setState(() => _selectedType = type),
                 ),
               ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: FilledButton(
-                  onPressed: _isSubmitting ? null : _submit,
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('Kirim Laporan'),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _noteController,
+              maxLines: 2,
+              maxLength: 300,
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
                 ),
+                labelText: 'Catatan Tambahan (Opsional)',
+                hintText:
+                    'Contoh: Jam tutup pindah jadi 21.00 atau Wi-Fi sedang gangguan.',
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: FilledButton(
+                onPressed: _isSubmitting ? null : _submit,
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Kirim Laporan'),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:spot_wfc/core/constants/app_colors.dart';
+import 'package:spot_wfc/core/widgets/liquid_glass_background.dart';
+import 'package:spot_wfc/core/widgets/liquid_glass_container.dart';
 import 'package:spot_wfc/features/bookmarks/presentation/screens/bookmarks_screen.dart';
 import 'package:spot_wfc/features/contribute/presentation/screens/contribute_screen.dart';
 import 'package:spot_wfc/features/explore/presentation/screens/explore_screen.dart';
 
-/// Root 3-tab bottom navigation shell (PRD Section 4.1).
+/// Root 3-tab bottom navigation shell with a floating iOS Liquid Glass
+/// capsule bar (PRD Section 4.1).
 class MainShellScreen extends StatefulWidget {
   const MainShellScreen({super.key});
 
@@ -20,30 +24,165 @@ class _MainShellScreenState extends State<MainShellScreen> {
     ContributeScreen(),
   ];
 
+  static const List<_NavTabItem> _tabs = [
+    _NavTabItem(
+      label: 'Eksplorasi',
+      icon: Icons.explore_outlined,
+      selectedIcon: Icons.explore_rounded,
+    ),
+    _NavTabItem(
+      label: 'Tersimpan',
+      icon: Icons.bookmark_border_rounded,
+      selectedIcon: Icons.bookmark_rounded,
+    ),
+    _NavTabItem(
+      label: 'Kontribusi',
+      icon: Icons.add_circle_outline_rounded,
+      selectedIcon: Icons.add_circle_rounded,
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) => setState(() => _currentIndex = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore_rounded),
-            label: 'Eksplorasi',
+    return LiquidGlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        extendBody: true,
+        body: IndexedStack(index: _currentIndex, children: _pages),
+        bottomNavigationBar: _LiquidGlassBottomBar(
+          tabs: _tabs,
+          currentIndex: _currentIndex,
+          onSelect: (index) => setState(() => _currentIndex = index),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavTabItem {
+  const _NavTabItem({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+}
+
+class _LiquidGlassBottomBar extends StatelessWidget {
+  const _LiquidGlassBottomBar({
+    required this.tabs,
+    required this.currentIndex,
+    required this.onSelect,
+  });
+
+  final List<_NavTabItem> tabs;
+  final int currentIndex;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+        child: LiquidGlassContainer(
+          blurSigma: 24,
+          borderRadius: BorderRadius.circular(32),
+          padding: const EdgeInsets.all(6),
+          child: Row(
+            children: [
+              for (var i = 0; i < tabs.length; i++)
+                Expanded(
+                  child: _LiquidGlassTabButton(
+                    item: tabs[i],
+                    isSelected: i == currentIndex,
+                    onTap: () => onSelect(i),
+                  ),
+                ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.bookmark_border_rounded),
-            selectedIcon: Icon(Icons.bookmark_rounded),
-            label: 'Tersimpan',
+        ),
+      ),
+    );
+  }
+}
+
+class _LiquidGlassTabButton extends StatelessWidget {
+  const _LiquidGlassTabButton({
+    required this.item,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final _NavTabItem item;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isSelected ? AppColors.primary : AppColors.textSecondary;
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: item.label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(26),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(minHeight: 54),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              gradient: isSelected
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppColors.primary.withValues(alpha: 0.16),
+                        AppColors.primaryLight.withValues(alpha: 0.10),
+                      ],
+                    )
+                  : null,
+              border: isSelected
+                  ? Border.all(
+                      color: Colors.white.withValues(alpha: 0.72),
+                      width: 1.0,
+                    )
+                  : null,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  isSelected ? item.selectedIcon : item.icon,
+                  size: 22,
+                  color: color,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 11.5,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+              ],
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.add_circle_outline_rounded),
-            selectedIcon: Icon(Icons.add_circle_rounded),
-            label: 'Kontribusi',
-          ),
-        ],
+        ),
       ),
     );
   }

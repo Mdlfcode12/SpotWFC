@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:spot_wfc/core/constants/app_colors.dart';
+import 'package:spot_wfc/core/widgets/liquid_glass_sheet.dart';
 import 'package:spot_wfc/features/contribute/domain/entities/cafe_submission.dart';
 import 'package:spot_wfc/features/contribute/domain/usecases/submit_cafe_usecase.dart';
 
@@ -22,42 +23,45 @@ class PhotoPickerSection extends StatelessWidget {
   void _showSourceSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(
-                  Icons.photo_library_outlined,
-                  color: AppColors.primary,
-                ),
-                title: const Text('Pilih dari Galeri'),
-                subtitle: const Text('Otomatis diperkecil & dikompresi'),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  onPickGallery();
-                },
+      backgroundColor: Colors.transparent,
+      barrierColor: liquidGlassBarrierColor,
+      elevation: 0,
+      builder: (sheetContext) => LiquidGlassSheet(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(
+                Icons.photo_library_outlined,
+                color: AppColors.primary,
               ),
-              ListTile(
-                leading: const Icon(
-                  Icons.photo_camera_outlined,
-                  color: AppColors.primary,
-                ),
-                title: const Text('Ambil Foto dari Kamera'),
-                subtitle: const Text('Langsung potret area kerja/colokan'),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  onPickCamera();
-                },
+              title: const Text(
+                'Pilih dari Galeri',
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
-            ],
-          ),
+              subtitle: const Text('Otomatis diperkecil & dikompresi'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                onPickGallery();
+              },
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.photo_camera_outlined,
+                color: AppColors.primary,
+              ),
+              title: const Text(
+                'Ambil Foto dari Kamera',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text('Langsung potret area kerja/colokan'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                onPickCamera();
+              },
+            ),
+          ],
         ),
       ),
     );
@@ -194,18 +198,29 @@ class _AddPhotoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.primarySoft,
-      borderRadius: BorderRadius.circular(12),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
           width: 96,
           height: 96,
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
+            borderRadius: BorderRadius.circular(16),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                AppColors.primarySoft.withValues(alpha: 0.9),
+                Colors.white.withValues(alpha: 0.72),
+              ],
+            ),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.92),
+              width: 1.3,
+            ),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

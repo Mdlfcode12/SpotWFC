@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spot_wfc/core/widgets/cafe_card.dart';
 import 'package:spot_wfc/core/widgets/empty_state_view.dart';
+import 'package:spot_wfc/core/widgets/liquid_glass_container.dart';
 import 'package:spot_wfc/features/bookmarks/presentation/providers/bookmark_providers.dart';
 import 'package:spot_wfc/features/explore/presentation/providers/explore_providers.dart';
 import 'package:spot_wfc/features/explore/presentation/screens/cafe_detail_screen.dart';
 
-/// Offline-first Saved Spots screen (PRD Section 4.2, Tab 2).
+/// Offline-first Saved Spots screen with iOS Liquid Glass frosted AppBar
+/// (PRD Section 4.2, Tab 2).
 class BookmarksScreen extends ConsumerWidget {
   const BookmarksScreen({super.key});
 
@@ -16,7 +18,10 @@ class BookmarksScreen extends ConsumerWidget {
     final cafesAsync = ref.watch(bookmarkedCafesProvider);
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        flexibleSpace: const LiquidGlassAppBarBackground(alpha: 0.65),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -57,7 +62,12 @@ class BookmarksScreen extends ConsumerWidget {
                 }
 
                 return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    16,
+                    16,
+                    124 + MediaQuery.paddingOf(context).bottom,
+                  ),
                   itemCount: cafes.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 14),
                   itemBuilder: (context, index) {

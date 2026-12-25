@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:spot_wfc/core/constants/app_colors.dart';
+import 'package:spot_wfc/core/widgets/liquid_glass_container.dart';
 
-/// Reusable fallback visual state for empty search results, empty bookmarks,
-/// or recoverable errors (PRD Section 4.3).
+/// Reusable frosted Liquid Glass fallback visual state for empty search
+/// results, empty bookmarks, or recoverable errors (PRD Section 4.3).
 class EmptyStateView extends StatelessWidget {
   const EmptyStateView({
     super.key,
@@ -26,37 +27,61 @@ class EmptyStateView extends StatelessWidget {
     final buttonCallback = onAction;
 
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 68,
-              height: 68,
-              decoration: const BoxDecoration(
-                color: AppColors.primarySoft,
-                shape: BoxShape.circle,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        child: LiquidGlassContainer(
+          enableBlur: false,
+          borderRadius: BorderRadius.circular(28),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.primarySoft,
+                      AppColors.primarySoft.withValues(alpha: 0.35),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.14),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, size: 30, color: AppColors.primary),
               ),
-              child: Icon(icon, size: 32, color: AppColors.primary),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              description,
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium,
-            ),
-            if (buttonLabel != null && buttonCallback != null) ...[
-              const SizedBox(height: 20),
-              FilledButton(onPressed: buttonCallback, child: Text(buttonLabel)),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: textTheme.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                description,
+                textAlign: TextAlign.center,
+                style: textTheme.bodyMedium,
+              ),
+              if (buttonLabel != null && buttonCallback != null) ...[
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: buttonCallback,
+                  child: Text(buttonLabel),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

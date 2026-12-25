@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:spot_wfc/core/constants/app_colors.dart';
 import 'package:spot_wfc/core/utils/currency_formatter.dart';
 import 'package:spot_wfc/core/utils/opening_hours_helper.dart';
+import 'package:spot_wfc/core/widgets/liquid_glass_container.dart';
 import 'package:spot_wfc/core/widgets/wfc_metric_badge.dart';
 import 'package:spot_wfc/features/explore/domain/entities/cafe.dart';
 
-/// Summary card for a WFC spot displaying a 16:9 photo header, operational
-/// status, minimum price, distance, 3 WFC metric badges, and bookmark toggle
-/// (PRD Section 4.3).
+/// Frosted Liquid Glass summary card for a WFC spot displaying a 16:9 photo
+/// header, operational status, minimum price, distance, 3 WFC metric badges,
+/// and bookmark toggle (PRD Section 4.3).
+///
+/// Uses non-blur frosted surfaces throughout so scrolling lists stay smooth
+/// at 60fps on mid-range Android devices.
 class CafeCard extends StatelessWidget {
   const CafeCard({
     super.key,
@@ -35,88 +39,107 @@ class CafeCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _CafeCardImageHeader(
-              cafe: cafe,
-              isOpen: isOpen,
-              isBookmarked: isBookmarked,
-              onToggleBookmark: onToggleBookmark,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      color: Colors.transparent,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.none,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: LiquidGlassContainer(
+        enableBlur: false,
+        borderRadius: BorderRadius.circular(22),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _CafeCardImageHeader(
+                  cafe: cafe,
+                  isOpen: isOpen,
+                  isBookmarked: isBookmarked,
+                  onToggleBookmark: onToggleBookmark,
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(15, 13, 15, 15),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          cafe.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleMedium,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          cafe.formattedDistance,
-                          style: const TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              cafe.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleMedium,
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySoft.withValues(
+                                alpha: 0.9,
+                              ),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.16,
+                                ),
+                              ),
+                            ),
+                            child: Text(
+                              cafe.formattedDistance,
+                              style: const TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        cafe.address,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 11),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          WfcMetricBadge(
+                            icon: Icons.power_rounded,
+                            label: cafe.outletStatus.shortLabel,
+                            tone: _outletTone(cafe.outletStatus),
+                          ),
+                          WfcMetricBadge(
+                            icon: Icons.wifi_rounded,
+                            label: cafe.wifiSpeed.shortLabel,
+                            tone: _wifiTone(cafe.wifiSpeed),
+                          ),
+                          WfcMetricBadge(
+                            icon: Icons.graphic_eq_rounded,
+                            label: cafe.noiseLevel.shortLabel,
+                            tone: _noiseTone(cafe.noiseLevel),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    cafe.address,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      WfcMetricBadge(
-                        icon: Icons.power_rounded,
-                        label: cafe.outletStatus.shortLabel,
-                        tone: _outletTone(cafe.outletStatus),
-                      ),
-                      WfcMetricBadge(
-                        icon: Icons.wifi_rounded,
-                        label: cafe.wifiSpeed.shortLabel,
-                        tone: _wifiTone(cafe.wifiSpeed),
-                      ),
-                      WfcMetricBadge(
-                        icon: Icons.graphic_eq_rounded,
-                        label: cafe.noiseLevel.shortLabel,
-                        tone: _noiseTone(cafe.noiseLevel),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -174,26 +197,43 @@ class _CafeCardImageHeader extends StatelessWidget {
             )
           else
             _PlaceholderBanner(city: cafe.city),
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x18000000),
+                    Colors.transparent,
+                    Color(0x2E091A16),
+                  ],
+                  stops: [0.0, 0.45, 1.0],
+                ),
+              ),
+            ),
+          ),
           Positioned(
             top: 10,
             left: 10,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _StatusPill(
+                _GlassStatusPill(
                   label: isOpen ? 'Buka' : 'Tutup',
                   foreground: isOpen
                       ? AppColors.goodForeground
                       : AppColors.closedForeground,
                   background: isOpen
-                      ? AppColors.goodBackground
-                      : AppColors.closedBackground,
+                      ? AppColors.goodBackground.withValues(alpha: 0.86)
+                      : AppColors.closedBackground.withValues(alpha: 0.88),
+                  showDot: true,
                 ),
                 const SizedBox(width: 6),
-                _StatusPill(
+                _GlassStatusPill(
                   label: CurrencyFormatter.formatCompactPrice(cafe.minPrice),
                   foreground: AppColors.textPrimary,
-                  background: AppColors.surface.withValues(alpha: 0.94),
+                  background: Colors.white.withValues(alpha: 0.82),
                 ),
               ],
             ),
@@ -201,24 +241,18 @@ class _CafeCardImageHeader extends StatelessWidget {
           Positioned(
             top: 8,
             right: 8,
-            child: Semantics(
-              button: true,
-              label: bookmarkLabel,
-              child: Material(
-                color: AppColors.surface.withValues(alpha: 0.92),
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: bookmarkLabel,
-                  onPressed: onToggleBookmark,
-                  icon: Icon(
-                    isBookmarked
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
-                    color: isBookmarked
-                        ? AppColors.primary
-                        : AppColors.textPrimary,
-                  ),
-                ),
+            child: LiquidGlassIconButton(
+              size: 44,
+              enableBlur: false,
+              tooltip: bookmarkLabel,
+              onPressed: onToggleBookmark,
+              iconColor: isBookmarked
+                  ? AppColors.primary
+                  : AppColors.textPrimary,
+              icon: Icon(
+                isBookmarked
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_border_rounded,
               ),
             ),
           ),
@@ -228,32 +262,61 @@ class _CafeCardImageHeader extends StatelessWidget {
   }
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({
+class _GlassStatusPill extends StatelessWidget {
+  const _GlassStatusPill({
     required this.label,
     required this.foreground,
     required this.background,
+    this.showDot = false,
   });
 
   final String label;
   final Color foreground;
   final Color background;
+  final bool showDot;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: foreground,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.88),
+          width: 1.0,
         ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x18091A16),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showDot) ...[
+            Container(
+              width: 6.5,
+              height: 6.5,
+              decoration: BoxDecoration(
+                color: foreground,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -273,28 +336,68 @@ class _PlaceholderBanner extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [
             AppColors.cardPlaceholderStart,
+            AppColors.primaryLight,
             AppColors.cardPlaceholderEnd,
           ],
+          stops: [0.0, 0.58, 1.0],
         ),
       ),
       child: Stack(
+        fit: StackFit.expand,
         children: [
+          Positioned(
+            top: -36,
+            left: -24,
+            width: 140,
+            height: 140,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.11),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -44,
+            right: -18,
+            width: 164,
+            height: 164,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.ambientWarmGlow.withValues(alpha: 0.22),
+              ),
+            ),
+          ),
           Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.local_cafe_rounded,
-                  size: 38,
-                  color: Colors.white.withValues(alpha: 0.85),
+                Container(
+                  width: 62,
+                  height: 62,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.16),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.34),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.local_cafe_rounded,
+                    size: 32,
+                    color: Colors.white.withValues(alpha: 0.94),
+                  ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   'Spot WFC • $city',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: Colors.white.withValues(alpha: 0.94),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
                   ),
                 ),
               ],

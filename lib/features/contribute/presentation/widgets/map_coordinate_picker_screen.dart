@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:spot_wfc/core/constants/app_colors.dart';
+import 'package:spot_wfc/core/widgets/liquid_glass_container.dart';
 import 'package:spot_wfc/features/explore/presentation/providers/explore_providers.dart';
 import 'package:spot_wfc/features/explore/presentation/providers/location_providers.dart';
 
@@ -75,7 +76,12 @@ class _MapCoordinatePickerScreenState
     final lngText = _selectedPoint.longitude.toStringAsFixed(5);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pilih Titik Lokasi Kafe')),
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        flexibleSpace: const LiquidGlassAppBarBackground(alpha: 0.72),
+        title: const Text('Pilih Titik Lokasi Kafe'),
+      ),
       body: Stack(
         children: [
           FlutterMap(
@@ -117,21 +123,16 @@ class _MapCoordinatePickerScreenState
             ),
           ),
           Positioned(
-            top: 12,
+            top: MediaQuery.paddingOf(context).top + kToolbarHeight + 12,
             right: 12,
-            child: FloatingActionButton.small(
-              heroTag: 'picker-gps-fab',
-              backgroundColor: AppColors.surface,
-              foregroundColor: AppColors.primary,
+            child: LiquidGlassIconButton(
+              size: 46,
+              blurSigma: 18,
               tooltip: 'Gunakan GPS Saya',
-              onPressed: _isLocating ? null : _moveToGps,
-              child: _isLocating
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.my_location_rounded),
+              iconColor: AppColors.primary,
+              isLoading: _isLocating,
+              onPressed: _moveToGps,
+              icon: const Icon(Icons.my_location_rounded),
             ),
           ),
           Positioned(
@@ -139,47 +140,46 @@ class _MapCoordinatePickerScreenState
             right: 16,
             bottom: 16,
             child: SafeArea(
-              child: Card(
-                elevation: 4,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Geser peta hingga pin tepat di lokasi kafe',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.textSecondary,
-                        ),
+              child: LiquidGlassContainer(
+                blurSigma: 20,
+                borderRadius: BorderRadius.circular(22),
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Geser peta hingga pin tepat di lokasi kafe',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$latText, $lngText',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$latText, $lngText',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
                       ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 46,
-                        child: FilledButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).pop((
-                              lat: _selectedPoint.latitude,
-                              lng: _selectedPoint.longitude,
-                            ));
-                          },
-                          icon: const Icon(Icons.check_rounded),
-                          label: const Text('Pilih Titik Ini'),
-                        ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: FilledButton.icon(
+                        onPressed: () {
+                          Navigator.of(context).pop((
+                            lat: _selectedPoint.latitude,
+                            lng: _selectedPoint.longitude,
+                          ));
+                        },
+                        icon: const Icon(Icons.check_rounded),
+                        label: const Text('Pilih Titik Ini'),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),

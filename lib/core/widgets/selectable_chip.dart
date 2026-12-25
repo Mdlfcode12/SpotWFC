@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:spot_wfc/core/constants/app_colors.dart';
 
-/// Interactive pill chip with animated active/inactive visual transition
-/// (PRD Section 4.3).
+/// Interactive iOS Liquid Glass pill chip with animated active/inactive
+/// gradient, optical specular border, and soft glow transition.
 class SelectableChip extends StatelessWidget {
   const SelectableChip({
     super.key,
@@ -19,9 +19,7 @@ class SelectableChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = selected ? AppColors.primary : AppColors.surface;
     final foregroundColor = selected ? Colors.white : AppColors.textPrimary;
-    final borderColor = selected ? AppColors.primary : AppColors.border;
 
     return Semantics(
       button: true,
@@ -33,13 +31,40 @@ class SelectableChip extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(999),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
+            duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: backgroundColor,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: borderColor),
+              gradient: selected
+                  ? const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF1C7A65), AppColors.primaryDark],
+                    )
+                  : LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.80),
+                        Colors.white.withValues(alpha: 0.58),
+                      ],
+                    ),
+              border: Border.all(
+                color: selected
+                    ? Colors.white.withValues(alpha: 0.35)
+                    : Colors.white.withValues(alpha: 0.90),
+                width: 1.1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: selected
+                      ? AppColors.primary.withValues(alpha: 0.28)
+                      : const Color(0x100C2822),
+                  blurRadius: selected ? 12 : 8,
+                  offset: Offset(0, selected ? 4 : 2),
+                ),
+              ],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -53,7 +78,8 @@ class SelectableChip extends StatelessWidget {
                   style: TextStyle(
                     color: foregroundColor,
                     fontSize: 13,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    letterSpacing: -0.1,
                   ),
                 ),
               ],

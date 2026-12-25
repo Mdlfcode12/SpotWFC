@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spot_wfc/core/constants/app_colors.dart';
 import 'package:spot_wfc/core/constants/city_presets.dart';
+import 'package:spot_wfc/core/widgets/liquid_glass_container.dart';
 import 'package:spot_wfc/core/widgets/selectable_chip.dart';
 import 'package:spot_wfc/features/contribute/domain/entities/cafe_submission.dart';
 import 'package:spot_wfc/features/contribute/domain/usecases/submit_cafe_usecase.dart';
@@ -74,6 +75,7 @@ class _ContributeScreenState extends ConsumerState<ContributeScreen> {
   }
 
   Future<void> _openMapPicker() async {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     final location = ref.read(userLocationProvider);
     final result = await Navigator.of(context).push<({double lat, double lng})>(
       MaterialPageRoute(
@@ -321,11 +323,21 @@ class _ContributeScreenState extends ConsumerState<ContributeScreen> {
     final lng = _selectedLng;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Kontribusi Spot')),
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        flexibleSpace: const LiquidGlassAppBarBackground(alpha: 0.65),
+        title: const Text('Kontribusi Spot'),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            128 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             if (submissions.isNotEmpty) ...[
               _PendingHistoryBanner(submissions: submissions),
@@ -462,11 +474,14 @@ class _ContributeScreenState extends ConsumerState<ContributeScreen> {
                 ],
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.border),
+                    color: AppColors.primarySoft.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.88),
+                      width: 1.1,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -651,13 +666,10 @@ class _FormSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return Container(
+    return LiquidGlassContainer(
+      enableBlur: false,
+      borderRadius: BorderRadius.circular(22),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -680,15 +692,12 @@ class _PendingHistoryBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final latest = submissions.first;
-    return Container(
+    return LiquidGlassContainer(
+      enableBlur: false,
+      borderRadius: BorderRadius.circular(18),
+      tintColor: AppColors.moderateForeground,
+      borderColor: Colors.white.withValues(alpha: 0.88),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.moderateBackground,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.moderateForeground.withValues(alpha: 0.25),
-        ),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -4,8 +4,8 @@ import 'package:spot_wfc/core/constants/app_colors.dart';
 /// Semantic tone for WFC technical badges.
 enum WfcMetricTone { good, moderate, neutral, closed }
 
-/// Reusable visual indicator showing an icon and concise status label with
-/// semantic colors (PRD Section 4.3).
+/// Reusable frosted glass indicator showing an icon and concise status label
+/// with semantic colors (PRD Section 4.3).
 class WfcMetricBadge extends StatelessWidget {
   const WfcMetricBadge({
     super.key,
@@ -45,22 +45,53 @@ class WfcMetricBadge extends StatelessWidget {
 
     if (expanded) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.alphaBlend(
+                background.withValues(alpha: 0.72),
+                Colors.white.withValues(alpha: 0.85),
+              ),
+              background.withValues(alpha: 0.82),
+            ],
+          ),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.88),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: foreground.withValues(alpha: 0.08),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 20, color: foreground),
-            const SizedBox(height: 8),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.72),
+                border: Border.all(color: foreground.withValues(alpha: 0.14)),
+              ),
+              child: Icon(icon, size: 18, color: foreground),
+            ),
+            const SizedBox(height: 10),
             if (title != null)
               Text(
                 title ?? '',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: foreground.withValues(alpha: 0.85),
+                  color: foreground.withValues(alpha: 0.86),
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             const SizedBox(height: 2),
@@ -70,6 +101,7 @@ class WfcMetricBadge extends StatelessWidget {
                 color: foreground,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
+                letterSpacing: -0.1,
               ),
             ),
           ],
@@ -78,15 +110,28 @@ class WfcMetricBadge extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            background.withValues(alpha: 0.92),
+            background.withValues(alpha: 0.72),
+          ],
+        ),
+        border: Border.all(
+          color: Color.alphaBlend(
+            foreground.withValues(alpha: 0.14),
+            Colors.white.withValues(alpha: 0.8),
+          ),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: foreground),
+          Icon(icon, size: 13.5, color: foreground),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -96,7 +141,8 @@ class WfcMetricBadge extends StatelessWidget {
               style: TextStyle(
                 color: foreground,
                 fontSize: 11.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.1,
               ),
             ),
           ),

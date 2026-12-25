@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:spot_wfc/core/constants/app_colors.dart';
 import 'package:spot_wfc/core/utils/currency_formatter.dart';
 import 'package:spot_wfc/core/utils/opening_hours_helper.dart';
+import 'package:spot_wfc/core/widgets/liquid_glass_container.dart';
 import 'package:spot_wfc/core/widgets/wfc_metric_badge.dart';
 import 'package:spot_wfc/features/bookmarks/presentation/providers/bookmark_providers.dart';
 import 'package:spot_wfc/features/explore/domain/entities/cafe.dart';
@@ -198,28 +199,23 @@ class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              FloatingActionButton.small(
-                heroTag: 'map-recenter-fab',
-                backgroundColor: AppColors.surface,
-                foregroundColor: AppColors.primary,
+              LiquidGlassIconButton(
+                size: 44,
+                blurSigma: 18,
                 tooltip: 'Perbarui & pusatkan lokasi GPS',
-                onPressed: _isRefreshingGps ? null : _refreshAndRecenter,
-                child: _isRefreshingGps
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.my_location_rounded),
+                iconColor: AppColors.primary,
+                isLoading: _isRefreshingGps,
+                onPressed: _refreshAndRecenter,
+                icon: const Icon(Icons.my_location_rounded),
               ),
-              const SizedBox(height: 8),
-              FloatingActionButton.small(
-                heroTag: 'map-layer-toggle-fab',
-                backgroundColor: AppColors.surface,
-                foregroundColor: AppColors.textPrimary,
+              const SizedBox(height: 10),
+              LiquidGlassIconButton(
+                size: 44,
+                blurSigma: 18,
                 tooltip: 'Ganti gaya peta (${tileStyle.label})',
+                iconColor: AppColors.textPrimary,
                 onPressed: _toggleMapStyle,
-                child: const Icon(Icons.layers_outlined),
+                icon: const Icon(Icons.layers_outlined),
               ),
             ],
           ),
@@ -228,7 +224,7 @@ class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
           Positioned(
             left: 16,
             right: 16,
-            bottom: 84,
+            bottom: 146,
             child: _MapMiniCafeCard(
               cafe: selectedCafe,
               isBookmarked: bookmarkedIds.contains(selectedCafe.id),
@@ -282,9 +278,13 @@ class _CafeMapPin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = isSelected ? AppColors.primary : AppColors.surface;
+    final background = isSelected
+        ? AppColors.primary
+        : Colors.white.withValues(alpha: 0.90);
     final foreground = isSelected ? Colors.white : AppColors.primaryDark;
-    final borderColor = isSelected ? Colors.white : AppColors.primary;
+    final borderColor = isSelected
+        ? Colors.white.withValues(alpha: 0.85)
+        : AppColors.primary.withValues(alpha: 0.72);
     final priceLabel = cafe.minPrice >= 1000
         ? '${cafe.minPrice ~/ 1000}rb'
         : CurrencyFormatter.formatRupiah(cafe.minPrice);
@@ -303,12 +303,14 @@ class _CafeMapPin extends StatelessWidget {
               decoration: BoxDecoration(
                 color: background,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: borderColor, width: 1.5),
-                boxShadow: const [
+                border: Border.all(color: borderColor, width: 1.4),
+                boxShadow: [
                   BoxShadow(
-                    color: Color(0x28000000),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
+                    color: isSelected
+                        ? AppColors.primary.withValues(alpha: 0.35)
+                        : const Color(0x240B201C),
+                    blurRadius: isSelected ? 10 : 7,
+                    offset: const Offset(0, 3),
                   ),
                 ],
               ),
@@ -371,104 +373,107 @@ class _MapMiniCafeCard extends StatelessWidget {
     );
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      elevation: 6,
-      shadowColor: Colors.black.withValues(alpha: 0.18),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          cafe.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${cafe.formattedDistance} • '
-                          '${isOpen ? "Buka" : "Tutup"} • '
-                          '${CurrencyFormatter.formatCompactPrice(cafe.minPrice)}',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: isOpen
-                                ? AppColors.goodForeground
-                                : AppColors.closedForeground,
-                            fontWeight: FontWeight.w600,
+    return LiquidGlassContainer(
+      blurSigma: 20,
+      borderRadius: BorderRadius.circular(22),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            cafe.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleMedium,
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            '${cafe.formattedDistance} • '
+                            '${isOpen ? "Buka" : "Tutup"} • '
+                            '${CurrencyFormatter.formatCompactPrice(cafe.minPrice)}',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: isOpen
+                                  ? AppColors.goodForeground
+                                  : AppColors.closedForeground,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: isBookmarked
-                        ? 'Hapus dari tersimpan'
-                        : 'Simpan spot',
-                    onPressed: onToggleBookmark,
-                    icon: Icon(
-                      isBookmarked
-                          ? Icons.bookmark_rounded
-                          : Icons.bookmark_border_rounded,
-                      color: isBookmarked
-                          ? AppColors.primary
-                          : AppColors.textPrimary,
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: isBookmarked
+                          ? 'Hapus dari tersimpan'
+                          : 'Simpan spot',
+                      onPressed: onToggleBookmark,
+                      icon: Icon(
+                        isBookmarked
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        color: isBookmarked
+                            ? AppColors.primary
+                            : AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'Tutup pratinjau',
-                    onPressed: onClose,
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  WfcMetricBadge(
-                    icon: Icons.power_rounded,
-                    label: cafe.outletStatus.shortLabel,
-                    tone: switch (cafe.outletStatus) {
-                      OutletStatus.banyak => WfcMetricTone.good,
-                      OutletStatus.terbatas => WfcMetricTone.moderate,
-                      OutletStatus.tidakAda => WfcMetricTone.neutral,
-                    },
-                  ),
-                  WfcMetricBadge(
-                    icon: Icons.wifi_rounded,
-                    label: cafe.wifiSpeed.shortLabel,
-                    tone: switch (cafe.wifiSpeed) {
-                      WifiSpeed.kencang => WfcMetricTone.good,
-                      WifiSpeed.standar => WfcMetricTone.moderate,
-                      WifiSpeed.lemot => WfcMetricTone.neutral,
-                    },
-                  ),
-                  WfcMetricBadge(
-                    icon: Icons.graphic_eq_rounded,
-                    label: cafe.noiseLevel.shortLabel,
-                    tone: switch (cafe.noiseLevel) {
-                      NoiseLevel.tenang => WfcMetricTone.good,
-                      NoiseLevel.sedang => WfcMetricTone.moderate,
-                      NoiseLevel.ramai => WfcMetricTone.neutral,
-                    },
-                  ),
-                ],
-              ),
-            ],
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Tutup pratinjau',
+                      onPressed: onClose,
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    WfcMetricBadge(
+                      icon: Icons.power_rounded,
+                      label: cafe.outletStatus.shortLabel,
+                      tone: switch (cafe.outletStatus) {
+                        OutletStatus.banyak => WfcMetricTone.good,
+                        OutletStatus.terbatas => WfcMetricTone.moderate,
+                        OutletStatus.tidakAda => WfcMetricTone.neutral,
+                      },
+                    ),
+                    WfcMetricBadge(
+                      icon: Icons.wifi_rounded,
+                      label: cafe.wifiSpeed.shortLabel,
+                      tone: switch (cafe.wifiSpeed) {
+                        WifiSpeed.kencang => WfcMetricTone.good,
+                        WifiSpeed.standar => WfcMetricTone.moderate,
+                        WifiSpeed.lemot => WfcMetricTone.neutral,
+                      },
+                    ),
+                    WfcMetricBadge(
+                      icon: Icons.graphic_eq_rounded,
+                      label: cafe.noiseLevel.shortLabel,
+                      tone: switch (cafe.noiseLevel) {
+                        NoiseLevel.tenang => WfcMetricTone.good,
+                        NoiseLevel.sedang => WfcMetricTone.moderate,
+                        NoiseLevel.ramai => WfcMetricTone.neutral,
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
