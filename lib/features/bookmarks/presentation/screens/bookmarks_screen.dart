@@ -72,7 +72,7 @@ class BookmarksScreen extends ConsumerWidget {
                       ),
                       onToggleBookmark: () => ref
                           .read(bookmarkedIdsProvider.notifier)
-                          .toggle(cafe.id),
+                          .toggleCafe(cafe),
                     );
                   },
                 );

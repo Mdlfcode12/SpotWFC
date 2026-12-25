@@ -256,7 +256,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         onTap: () => _openCafeDetail(cafe),
                         onToggleBookmark: () => ref
                             .read(bookmarkedIdsProvider.notifier)
-                            .toggle(cafe.id),
+                            .toggleCafe(cafe),
                       );
                     },
                   );

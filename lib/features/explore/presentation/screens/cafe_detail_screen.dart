@@ -552,7 +552,7 @@ class _CafeDetailScreenState extends ConsumerState<CafeDetailScreen> {
                     ),
                   ),
                   onPressed: () =>
-                      ref.read(bookmarkedIdsProvider.notifier).toggle(cafe.id),
+                      ref.read(bookmarkedIdsProvider.notifier).toggleCafe(cafe),
                   child: Tooltip(
                     message: isBookmarked
                         ? 'Hapus dari tersimpan'

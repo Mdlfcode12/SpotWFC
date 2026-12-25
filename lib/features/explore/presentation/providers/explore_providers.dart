@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spot_wfc/core/config/app_config.dart';
 import 'package:spot_wfc/core/services/external_map_launcher.dart';
+import 'package:spot_wfc/core/utils/distance_calculator.dart';
 import 'package:spot_wfc/features/bookmarks/presentation/providers/bookmark_providers.dart';
 import 'package:spot_wfc/features/explore/data/datasources/local_seed_cafe_datasource.dart';
 import 'package:spot_wfc/features/explore/data/datasources/supabase_cafe_datasource.dart';
@@ -120,16 +121,54 @@ final nearbyCafesProvider = FutureProvider<List<Cafe>>((ref) {
   );
 });
 
-final bookmarkedCafesProvider = FutureProvider<List<Cafe>>((ref) {
+final bookmarkedCafesProvider = FutureProvider<List<Cafe>>((ref) async {
   final ids = ref.watch(bookmarkedIdsProvider);
   if (ids.isEmpty) {
     return const [];
   }
   final location = ref.watch(userLocationProvider);
-  final repository = ref.watch(cafeRepositoryProvider);
-  return repository.getCafesByIds(
-    ids.toList(),
-    userLat: location.lat,
-    userLng: location.lng,
-  );
+  final cafeRepository = ref.watch(cafeRepositoryProvider);
+  final bookmarkRepository = ref.watch(bookmarkRepositoryProvider);
+
+  final cachedMap = <String, Cafe>{
+    for (final cafe in bookmarkRepository.loadCachedBookmarkedCafes())
+      cafe.id: cafe,
+  };
+
+  List<Cafe> fetched = const [];
+  try {
+    fetched = await cafeRepository.getCafesByIds(
+      ids.toList(),
+      userLat: location.lat,
+      userLng: location.lng,
+    );
+  } on Exception {
+    // Keep cached snapshots available offline when fetch fails.
+  }
+
+  final mergedMap = <String, Cafe>{...cachedMap};
+  for (final cafe in fetched) {
+    mergedMap[cafe.id] = cafe;
+  }
+
+  final result = <Cafe>[];
+  for (final id in ids) {
+    final cafe = mergedMap[id];
+    if (cafe == null) {
+      continue;
+    }
+    final distance = DistanceCalculator.calculateDistanceMeters(
+      startLat: location.lat,
+      startLng: location.lng,
+      endLat: cafe.lat,
+      endLng: cafe.lng,
+    );
+    result.add(cafe.copyWith(distanceMeters: distance));
+  }
+
+  result.sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));
+  if (fetched.isNotEmpty) {
+    await bookmarkRepository.syncCachedCafes(result);
+  }
+  return List<Cafe>.unmodifiable(result);
 });

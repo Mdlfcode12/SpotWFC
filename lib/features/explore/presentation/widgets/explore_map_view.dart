@@ -143,7 +143,7 @@ class _ExploreMapViewState extends ConsumerState<ExploreMapView> {
               isBookmarked: bookmarkedIds.contains(selectedCafe.id),
               onToggleBookmark: () => ref
                   .read(bookmarkedIdsProvider.notifier)
-                  .toggle(selectedCafe.id),
+                  .toggleCafe(selectedCafe),
               onTap: () => widget.onOpenDetail(selectedCafe),
               onClose: () =>
                   ref.read(selectedMapCafeIdProvider.notifier).state = null,

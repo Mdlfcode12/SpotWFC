@@ -81,6 +81,48 @@ class CafeDto {
   final Map<String, String> openingHours;
   final String? googleMapsUrl;
 
+  factory CafeDto.fromEntity(Cafe cafe) {
+    return CafeDto(
+      id: cafe.id,
+      name: cafe.name,
+      address: cafe.address,
+      city: cafe.city,
+      minPrice: cafe.minPrice,
+      outletStatus: cafe.outletStatus.value,
+      wifiSpeed: cafe.wifiSpeed.value,
+      noiseLevel: cafe.noiseLevel.value,
+      photos: List<String>.unmodifiable(cafe.photos),
+      lat: cafe.lat,
+      lng: cafe.lng,
+      distanceMeters: cafe.distanceMeters,
+      facilities: List<String>.unmodifiable(
+        cafe.facilities.map((facility) => facility.slug).toList(),
+      ),
+      openingHours: Map<String, String>.unmodifiable(cafe.openingHours),
+      googleMapsUrl: cafe.googleMapsUrl,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'name': name,
+      'address': address,
+      'city': city,
+      'min_price': minPrice,
+      'outlet_status': outletStatus,
+      'wifi_speed': wifiSpeed,
+      'noise_level': noiseLevel,
+      'photos': photos,
+      'lat': lat,
+      'lng': lng,
+      'distance_meters': distanceMeters,
+      'facilities': facilities,
+      'opening_hours': openingHours,
+      'google_maps_url': googleMapsUrl,
+    };
+  }
+
   Cafe toEntity() {
     final mappedFacilities = facilities
         .map(FacilityType.fromSlug)
