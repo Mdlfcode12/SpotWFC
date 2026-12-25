@@ -4,6 +4,7 @@ import 'package:spot_wfc/core/widgets/cafe_card.dart';
 import 'package:spot_wfc/core/widgets/empty_state_view.dart';
 import 'package:spot_wfc/features/bookmarks/presentation/providers/bookmark_providers.dart';
 import 'package:spot_wfc/features/explore/presentation/providers/explore_providers.dart';
+import 'package:spot_wfc/features/explore/presentation/screens/cafe_detail_screen.dart';
 
 /// Offline-first Saved Spots screen (PRD Section 4.2, Tab 2).
 class BookmarksScreen extends ConsumerWidget {
@@ -64,6 +65,11 @@ class BookmarksScreen extends ConsumerWidget {
                     return CafeCard(
                       cafe: cafe,
                       isBookmarked: bookmarkedIds.contains(cafe.id),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => CafeDetailScreen(cafe: cafe),
+                        ),
+                      ),
                       onToggleBookmark: () => ref
                           .read(bookmarkedIdsProvider.notifier)
                           .toggle(cafe.id),
