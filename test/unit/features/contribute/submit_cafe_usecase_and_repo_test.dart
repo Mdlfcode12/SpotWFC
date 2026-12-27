@@ -160,6 +160,7 @@ void main() {
         final second = await offlineRepo.submitCafe(
           validInput(name: 'Kopi Gagal'),
         );
+        expect(first.id, isNot(second.id));
 
         // Inject one malformed JSON entry alongside queued submissions.
         final queueWithBad = List<String>.of(

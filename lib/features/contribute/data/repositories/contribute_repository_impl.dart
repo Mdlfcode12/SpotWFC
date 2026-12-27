@@ -20,6 +20,7 @@ class ContributeRepositoryImpl implements ContributeRepository {
   static const String pendingSubmissionsKey = 'pending_cafe_submissions';
   static const String localSubmissionsKey = 'local_submitted_cafes';
   static bool _syncInFlight = false;
+  static int _idSequence = 0;
 
   final SharedPreferences prefs;
   final SupabaseClient? client;
@@ -53,7 +54,9 @@ class ContributeRepositoryImpl implements ContributeRepository {
           },
         );
         final record = ContributionRecord(
-          id: response?.toString() ?? 'pending-${now.millisecondsSinceEpoch}',
+          id:
+              response?.toString() ??
+              'pending-${now.microsecondsSinceEpoch}-${++_idSequence}',
           name: input.name,
           city: input.city,
           submittedAt: now,
@@ -67,7 +70,7 @@ class ContributeRepositoryImpl implements ContributeRepository {
       }
     }
 
-    final localId = 'local-${now.millisecondsSinceEpoch}';
+    final localId = 'local-${now.microsecondsSinceEpoch}-${++_idSequence}';
     final queuedPayload = <String, dynamic>{
       'id': localId,
       'name': input.name,

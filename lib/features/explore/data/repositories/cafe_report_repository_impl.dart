@@ -17,6 +17,7 @@ class CafeReportRepositoryImpl implements CafeReportRepository {
   static const String pendingReportsKey = 'pending_cafe_reports';
   static const String pendingCityRequestsKey = 'pending_city_requests';
   static bool _syncInFlight = false;
+  static int _idSequence = 0;
 
   final SharedPreferences prefs;
   final SupabaseClient? client;
@@ -50,7 +51,8 @@ class CafeReportRepositoryImpl implements CafeReportRepository {
 
     await _enqueueLocal(pendingReportsKey, {
       ...payload,
-      'client_id': 'rep-${DateTime.now().microsecondsSinceEpoch}',
+      'client_id':
+          'rep-${DateTime.now().microsecondsSinceEpoch}-${++_idSequence}',
       'created_at': DateTime.now().toIso8601String(),
     });
   }
@@ -84,7 +86,8 @@ class CafeReportRepositoryImpl implements CafeReportRepository {
 
     await _enqueueLocal(pendingCityRequestsKey, {
       ...payload,
-      'client_id': 'city-${DateTime.now().microsecondsSinceEpoch}',
+      'client_id':
+          'city-${DateTime.now().microsecondsSinceEpoch}-${++_idSequence}',
       'created_at': DateTime.now().toIso8601String(),
     });
   }
