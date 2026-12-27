@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:spot_wfc/core/config/app_config.dart';
 import 'package:spot_wfc/core/services/external_map_launcher.dart';
 import 'package:spot_wfc/core/services/spot_share_service.dart';
 import 'package:spot_wfc/core/utils/distance_calculator.dart';
@@ -39,6 +38,20 @@ final supabaseClientProvider = Provider<SupabaseClient?>((ref) => null);
 /// Controls whether map tile images are requested over the network.
 /// Overridden to `false` in widget tests for deterministic rendering.
 final enableMapTilesProvider = Provider<bool>((ref) => true);
+
+/// Debounce duration applied to the Explore search input before triggering
+/// repository/RPC fetches.
+final searchDebounceDurationProvider = Provider<Duration>(
+  (ref) => const Duration(milliseconds: 300),
+);
+
+/// Result wrapper combining nearby cafes with offline-fallback metadata.
+class NearbyCafesState {
+  const NearbyCafesState({required this.cafes, this.isOfflineFallback = false});
+
+  final List<Cafe> cafes;
+  final bool isOfflineFallback;
+}
 
 final mapTileStyleProvider = StateProvider<MapTileStyle>(
   (ref) => MapTileStyle.voyager,
@@ -130,18 +143,27 @@ class CafeFilterNotifier extends Notifier<CafeFilter> {
   }
 }
 
-final nearbyCafesProvider = FutureProvider<List<Cafe>>((ref) {
+final nearbyCafesStateProvider = FutureProvider<NearbyCafesState>((ref) async {
   final location = ref.watch(userLocationProvider);
   final filter = ref.watch(cafeFilterProvider);
   final useCase = ref.watch(getNearbyCafesUseCaseProvider);
 
-  return useCase(
+  final result = await useCase.callWithStatus(
     userLat: location.lat,
     userLng: location.lng,
-    radiusMeters: AppConfig.defaultSearchRadiusMeters,
+    radiusMeters: filter.radiusMeters,
     filter: filter,
     city: location.isGps ? null : location.city,
   );
+  return NearbyCafesState(
+    cafes: result.cafes,
+    isOfflineFallback: result.isOfflineFallback,
+  );
+});
+
+final nearbyCafesProvider = FutureProvider<List<Cafe>>((ref) async {
+  final state = await ref.watch(nearbyCafesStateProvider.future);
+  return state.cafes;
 });
 
 final bookmarkedCafesProvider = FutureProvider<List<Cafe>>((ref) async {

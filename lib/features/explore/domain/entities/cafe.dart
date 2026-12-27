@@ -128,6 +128,34 @@ class Cafe {
 
   bool get isOpen24Hours => facilities.contains(FacilityType.open24h);
 
+  /// Objective WFC suitability score derived from outlet availability, Wi-Fi
+  /// speed, acoustic level, and essential work facilities (AC & musala).
+  int get wfcScore {
+    final outletPoints = switch (outletStatus) {
+      OutletStatus.banyak => 4,
+      OutletStatus.terbatas => 2,
+      OutletStatus.tidakAda => 0,
+    };
+    final wifiPoints = switch (wifiSpeed) {
+      WifiSpeed.kencang => 4,
+      WifiSpeed.standar => 2,
+      WifiSpeed.lemot => 0,
+    };
+    final noisePoints = switch (noiseLevel) {
+      NoiseLevel.tenang => 3,
+      NoiseLevel.sedang => 2,
+      NoiseLevel.ramai => 1,
+    };
+    var bonus = 0;
+    if (facilities.contains(FacilityType.acIndoor)) {
+      bonus++;
+    }
+    if (facilities.contains(FacilityType.musala)) {
+      bonus++;
+    }
+    return outletPoints + wifiPoints + noisePoints + bonus;
+  }
+
   String get formattedDistance {
     if (distanceMeters < 1000) {
       return '${distanceMeters.toStringAsFixed(0)} m';

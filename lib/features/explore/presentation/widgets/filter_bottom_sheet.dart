@@ -56,6 +56,8 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
         wifiSpeed: null,
         noiseLevel: null,
         requiredFacilities: const {},
+        sortBy: CafeSortBy.nearest,
+        radiusMeters: CafeFilter.defaultRadiusMeters,
       );
     });
   }
@@ -63,6 +65,10 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dividerColor = isDark
+        ? AppColors.darkGlassBorderSubtle
+        : AppColors.glassBorderSubtle;
 
     return LiquidGlassSheet(
       maxHeightFactor: 0.84,
@@ -87,13 +93,55 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.glassBorderSubtle),
+          Divider(height: 1, color: dividerColor),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text('Urutkan Berdasarkan', style: textTheme.titleSmall),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final option in CafeSortBy.values)
+                        SelectableChip(
+                          label: option.label,
+                          icon: switch (option) {
+                            CafeSortBy.nearest => Icons.near_me_rounded,
+                            CafeSortBy.cheapest => Icons.payments_outlined,
+                            CafeSortBy.bestWfc =>
+                              Icons.workspace_premium_rounded,
+                          },
+                          selected: _draft.sortBy == option,
+                          onTap: () => setState(
+                            () => _draft = _draft.copyWith(sortBy: option),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Text('Radius Pencarian', style: textTheme.titleSmall),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final preset in CafeFilter.radiusPresets)
+                        SelectableChip(
+                          label: preset.label,
+                          selected: _draft.radiusMeters == preset.meters,
+                          onTap: () => setState(
+                            () => _draft = _draft.copyWith(
+                              radiusMeters: preset.meters,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
                   Text('Colokan Listrik', style: textTheme.titleSmall),
                   const SizedBox(height: 10),
                   Wrap(
@@ -228,7 +276,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
               ),
             ),
           ),
-          const Divider(height: 1, color: AppColors.glassBorderSubtle),
+          Divider(height: 1, color: dividerColor),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
             child: Row(

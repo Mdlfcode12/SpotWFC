@@ -72,8 +72,9 @@ void main() {
       Navigator.of(tester.element(find.text('Pilih Area Pencarian'))).pop();
       await tester.pumpAndSettle();
 
-      // Search with unmatched text -> empty state -> reset filter.
+      // Search with unmatched text -> wait past 300ms debounce -> empty state.
       await tester.enterText(find.byType(TextField), 'TidakAdaKafeXYZ');
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(find.text('Belum ada spot yang cocok'), findsOneWidget);
 

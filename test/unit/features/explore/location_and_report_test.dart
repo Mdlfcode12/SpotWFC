@@ -181,6 +181,8 @@ void main() {
       expect(cityRequests?.length, 1);
       final decodedCity = jsonDecode(cityRequests?.first ?? '{}') as Map;
       expect(decodedCity['city_name'], 'Malang');
+      expect(repo.getPendingQueueCount(), 2);
+      expect(await repo.syncPendingQueue(), 0);
     });
 
     test('validates empty cafeId and short city name', () async {
@@ -202,5 +204,60 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test(
+      'syncPendingQueue replays reports & city requests and retains failures',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final offlineRepo = CafeReportRepositoryImpl(prefs: prefs);
+
+        await offlineRepo.submitReport(
+          const CafeReportInput(
+            cafeId: 'cafe-ok',
+            reportType: CafeReportType.wifiBermasalah,
+          ),
+        );
+        await offlineRepo.submitReport(
+          const CafeReportInput(
+            cafeId: 'cafe-fail',
+            reportType: CafeReportType.lainnya,
+          ),
+        );
+        await offlineRepo.submitCityRequest(
+          const CityRequestInput(cityName: 'Semarang'),
+        );
+
+        final badList = List<String>.of(
+          prefs.getStringList(CafeReportRepositoryImpl.pendingReportsKey) ??
+              const [],
+        )..add('not-json');
+        await prefs.setStringList(
+          CafeReportRepositoryImpl.pendingReportsKey,
+          badList,
+        );
+
+        final syncRepo = CafeReportRepositoryImpl(
+          prefs: prefs,
+          remoteInsertOverride: (table, payload) async {
+            if (table == 'cafe_reports' && payload['cafe_id'] == 'cafe-fail') {
+              throw Exception('Server timeout');
+            }
+          },
+        );
+
+        final synced = await syncRepo.syncPendingQueue();
+        expect(synced, 2);
+        expect(syncRepo.getPendingQueueCount(), 1);
+        final remainingReports =
+            prefs.getStringList(CafeReportRepositoryImpl.pendingReportsKey) ??
+            const [];
+        expect(remainingReports.length, 1);
+        expect(
+          (jsonDecode(remainingReports.first) as Map)['cafe_id'],
+          'cafe-fail',
+        );
+      },
+    );
   });
 }

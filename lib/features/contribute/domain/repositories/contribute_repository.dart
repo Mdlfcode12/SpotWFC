@@ -6,4 +6,8 @@ abstract interface class ContributeRepository {
   Future<ContributionRecord> submitCafe(CafeSubmissionInput input);
 
   List<ContributionRecord> loadLocalSubmissions();
+
+  int getPendingQueueCount();
+
+  Future<int> syncPendingSubmissions();
 }

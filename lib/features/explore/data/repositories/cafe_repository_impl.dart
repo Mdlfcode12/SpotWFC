@@ -19,31 +19,55 @@ class CafeRepositoryImpl implements CafeRepository {
   Future<List<Cafe>> getNearbyCafes({
     required double userLat,
     required double userLng,
-    int radiusMeters = 5000,
+    int radiusMeters = CafeFilter.defaultRadiusMeters,
     CafeFilter filter = const CafeFilter(),
     String? city,
   }) async {
+    final result = await getNearbyCafesWithStatus(
+      userLat: userLat,
+      userLng: userLng,
+      radiusMeters: radiusMeters,
+      filter: filter,
+      city: city,
+    );
+    return result.cafes;
+  }
+
+  @override
+  Future<NearbyCafesResult> getNearbyCafesWithStatus({
+    required double userLat,
+    required double userLng,
+    int radiusMeters = CafeFilter.defaultRadiusMeters,
+    CafeFilter filter = const CafeFilter(),
+    String? city,
+  }) async {
+    var usedFallback = false;
     final remote = remoteDataSource;
     if (remote != null) {
       try {
-        return await remote.getNearbyCafes(
+        final cafes = await remote.getNearbyCafes(
           userLat: userLat,
           userLng: userLng,
           radiusMeters: radiusMeters,
           filter: filter,
           city: city,
         );
+        return NearbyCafesResult(cafes: cafes);
       } on Exception {
-        // Fallback to local seed dataset to keep MVP usable offline.
+        usedFallback = true;
       }
     }
 
-    return localDataSource.getNearbyCafes(
+    final fallbackCafes = await localDataSource.getNearbyCafes(
       userLat: userLat,
       userLng: userLng,
       radiusMeters: radiusMeters,
       filter: filter,
       city: city,
+    );
+    return NearbyCafesResult(
+      cafes: fallbackCafes,
+      isOfflineFallback: usedFallback,
     );
   }
 

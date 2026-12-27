@@ -1,20 +1,21 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spot_wfc/core/constants/app_colors.dart';
 import 'package:spot_wfc/core/constants/city_presets.dart';
+import 'package:spot_wfc/core/widgets/app_settings_bottom_sheet.dart';
 import 'package:spot_wfc/core/widgets/cafe_card.dart';
 import 'package:spot_wfc/core/widgets/empty_state_view.dart';
 import 'package:spot_wfc/core/widgets/liquid_glass_container.dart';
-import 'package:spot_wfc/core/widgets/selectable_chip.dart';
 import 'package:spot_wfc/features/bookmarks/presentation/providers/bookmark_providers.dart';
 import 'package:spot_wfc/features/explore/domain/entities/cafe.dart';
-import 'package:spot_wfc/features/explore/domain/entities/cafe_filter.dart';
 import 'package:spot_wfc/features/explore/presentation/providers/explore_providers.dart';
 import 'package:spot_wfc/features/explore/presentation/providers/location_providers.dart';
 import 'package:spot_wfc/features/explore/presentation/screens/cafe_detail_screen.dart';
 import 'package:spot_wfc/features/explore/presentation/widgets/city_picker_bottom_sheet.dart';
+import 'package:spot_wfc/features/explore/presentation/widgets/explore_header_controls.dart';
 import 'package:spot_wfc/features/explore/presentation/widgets/explore_map_view.dart';
 import 'package:spot_wfc/features/explore/presentation/widgets/filter_bottom_sheet.dart';
 
@@ -29,13 +30,19 @@ class ExploreScreen extends ConsumerStatefulWidget {
 }
 
 class _ExploreScreenState extends ConsumerState<ExploreScreen> {
+  static const Duration _refreshCooldown = Duration(seconds: 2);
+
   late final TextEditingController _searchController;
+  Timer? _searchDebounce;
+  bool _hasSearchText = false;
+  DateTime? _lastRefreshAt;
 
   @override
   void initState() {
     super.initState();
     final initialQuery = ref.read(cafeFilterProvider).searchQuery;
     _searchController = TextEditingController(text: initialQuery);
+    _hasSearchText = initialQuery.isNotEmpty;
     if (ref.read(userLocationProvider).isGps) {
       Future.microtask(() {
         if (!mounted) {
@@ -46,19 +53,53 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     }
   }
 
+  void _onSearchChanged(String value) {
+    if (_hasSearchText != value.isNotEmpty) {
+      setState(() => _hasSearchText = value.isNotEmpty);
+    }
+    _searchDebounce?.cancel();
+    final delay = ref.read(searchDebounceDurationProvider);
+    if (delay <= Duration.zero) {
+      ref.read(cafeFilterProvider.notifier).setSearchQuery(value);
+      return;
+    }
+    _searchDebounce = Timer(delay, () {
+      if (!mounted) {
+        return;
+      }
+      ref.read(cafeFilterProvider.notifier).setSearchQuery(value);
+    });
+  }
+
+  void _applySearchImmediately(String value) {
+    _searchDebounce?.cancel();
+    if (_hasSearchText != value.isNotEmpty) {
+      setState(() => _hasSearchText = value.isNotEmpty);
+    }
+    ref.read(cafeFilterProvider.notifier).setSearchQuery(value);
+  }
+
   Future<void> _handleRefresh() async {
+    final now = DateTime.now();
+    final last = _lastRefreshAt;
+    if (last != null && now.difference(last) < _refreshCooldown) {
+      return;
+    }
+    _lastRefreshAt = now;
+
     if (ref.read(userLocationProvider).isGps) {
       await ref.read(userLocationProvider.notifier).requestGpsLocation();
     }
     if (!mounted) {
       return;
     }
-    ref.invalidate(nearbyCafesProvider);
-    await ref.read(nearbyCafesProvider.future);
+    ref.invalidate(nearbyCafesStateProvider);
+    await ref.read(nearbyCafesStateProvider.future);
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -86,7 +127,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   }
 
   void _resetAllFilters() {
+    _searchDebounce?.cancel();
     _searchController.clear();
+    if (_hasSearchText) {
+      setState(() => _hasSearchText = false);
+    }
     ref.read(selectedMapCafeIdProvider.notifier).state = null;
     ref.read(cafeFilterProvider.notifier).reset();
   }
@@ -112,7 +157,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final location = ref.watch(userLocationProvider);
     final filter = ref.watch(cafeFilterProvider);
     final viewMode = ref.watch(exploreViewModeProvider);
-    final cafesAsync = ref.watch(nearbyCafesProvider);
+    final cafesAsync = ref.watch(nearbyCafesStateProvider);
     final bookmarkedIds = ref.watch(bookmarkedIdsProvider);
     final advancedCount = filter.activeAdvancedFilterCount;
     final topPadding = MediaQuery.paddingOf(context).top;
@@ -163,22 +208,35 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         children: [
                           Row(
                             children: [
+                              Text(
+                                'SpotWFC',
+                                style: Theme.of(context).textTheme.headlineSmall
+                                    ?.copyWith(
+                                      color: textPrimary,
+                                      letterSpacing: -0.6,
+                                    ),
+                              ),
+                              const SizedBox(width: 8),
                               Expanded(
-                                child: Text(
-                                  'SpotWFC',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall
-                                      ?.copyWith(
-                                        color: textPrimary,
-                                        letterSpacing: -0.6,
-                                      ),
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: _LocationChipButton(
+                                    label: location.displayLabel,
+                                    isGps: location.isGps,
+                                    onTap: _openCityPicker,
+                                  ),
                                 ),
                               ),
-                              _LocationChipButton(
-                                label: location.displayLabel,
-                                isGps: location.isGps,
-                                onTap: _openCityPicker,
+                              const SizedBox(width: 4),
+                              IconButton(
+                                tooltip: 'Pengaturan',
+                                onPressed: () =>
+                                    showAppSettingsBottomSheet(context),
+                                icon: Icon(
+                                  Icons.settings_outlined,
+                                  color: textPrimary,
+                                  size: 22,
+                                ),
                               ),
                             ],
                           ),
@@ -188,11 +246,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                               Expanded(
                                 child: TextField(
                                   controller: _searchController,
-                                  onChanged: (value) {
-                                    ref
-                                        .read(cafeFilterProvider.notifier)
-                                        .setSearchQuery(value);
-                                  },
+                                  onChanged: _onSearchChanged,
+                                  onSubmitted: _applySearchImmediately,
                                   textInputAction: TextInputAction.search,
                                   decoration: InputDecoration(
                                     hintText: 'Cari nama kafe atau jalan...',
@@ -200,16 +255,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                       Icons.search_rounded,
                                       color: textMuted,
                                     ),
-                                    suffixIcon: filter.searchQuery.isNotEmpty
+                                    suffixIcon: _hasSearchText
                                         ? IconButton(
                                             tooltip: 'Hapus pencarian',
                                             onPressed: () {
                                               _searchController.clear();
-                                              ref
-                                                  .read(
-                                                    cafeFilterProvider.notifier,
-                                                  )
-                                                  .setSearchQuery('');
+                                              _applySearchImmediately('');
                                             },
                                             icon: const Icon(
                                               Icons.close_rounded,
@@ -267,7 +318,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         ],
                       ),
                     ),
-                    _QuickFilterRow(filter: filter),
+                    ExploreQuickFilterRow(filter: filter),
                   ],
                 ),
               ),
@@ -284,10 +335,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   description:
                       'Terjadi kendala saat mengambil data kafe di sekitarmu.',
                   actionLabel: 'Coba Lagi',
-                  onAction: () => ref.invalidate(nearbyCafesProvider),
+                  onAction: () => ref.invalidate(nearbyCafesStateProvider),
                 ),
               ),
-              data: (cafes) {
+              data: (state) {
+                final cafes = state.cafes;
                 if (cafes.isEmpty) {
                   final isUnseededCity =
                       !filter.hasAnyFilter &&
@@ -327,31 +379,55 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 }
 
                 if (viewMode == ExploreViewMode.map) {
-                  return ExploreMapView(
-                    cafes: cafes,
-                    userLocation: location,
-                    onOpenDetail: _openCafeDetail,
+                  return Column(
+                    children: [
+                      if (state.isOfflineFallback)
+                        OfflineFallbackBanner(
+                          onRetry: () =>
+                              ref.invalidate(nearbyCafesStateProvider),
+                        ),
+                      Expanded(
+                        child: ExploreMapView(
+                          cafes: cafes,
+                          userLocation: location,
+                          onOpenDetail: _openCafeDetail,
+                        ),
+                      ),
+                    ],
                   );
                 }
 
-                return RefreshIndicator(
-                  onRefresh: _handleRefresh,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 160),
-                    itemCount: cafes.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 14),
-                    itemBuilder: (context, index) {
-                      final cafe = cafes[index];
-                      return CafeCard(
-                        cafe: cafe,
-                        isBookmarked: bookmarkedIds.contains(cafe.id),
-                        onTap: () => _openCafeDetail(cafe),
-                        onToggleBookmark: () => ref
-                            .read(bookmarkedIdsProvider.notifier)
-                            .toggleCafe(cafe),
-                      );
-                    },
-                  ),
+                return Column(
+                  children: [
+                    if (state.isOfflineFallback)
+                      OfflineFallbackBanner(
+                        onRetry: () => ref.invalidate(nearbyCafesStateProvider),
+                      ),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: _handleRefresh,
+                        child: ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 160),
+                          itemCount: cafes.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 14),
+                          itemBuilder: (context, index) {
+                            final cafe = cafes[index];
+                            return CafeCard(
+                              key: ValueKey(cafe.id),
+                              cafe: cafe,
+                              isBookmarked: bookmarkedIds.contains(cafe.id),
+                              onTap: () => _openCafeDetail(cafe),
+                              onToggleBookmark: () => ref
+                                  .read(bookmarkedIdsProvider.notifier)
+                                  .toggleCafe(cafe),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -359,7 +435,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         ],
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: (cafesAsync.valueOrNull?.isNotEmpty ?? false)
+      floatingActionButton: (cafesAsync.valueOrNull?.cafes.isNotEmpty ?? false)
           ? Padding(
               padding: const EdgeInsets.only(bottom: 78),
               child: _LiquidGlassViewModeButton(
@@ -488,12 +564,16 @@ class _LocationChipButton extends StatelessWidget {
                 color: primary,
               ),
               const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  color: primary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: primary),
@@ -619,61 +699,6 @@ class _AdvancedFilterButton extends StatelessWidget {
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickFilterRow extends ConsumerWidget {
-  const _QuickFilterRow({required this.filter});
-
-  final CafeFilter filter;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(cafeFilterProvider.notifier);
-
-    return SizedBox(
-      height: 54,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-        children: [
-          SelectableChip(
-            label: 'Buka Sekarang',
-            icon: Icons.schedule_rounded,
-            selected: filter.openNowOnly,
-            onTap: notifier.toggleOpenNow,
-          ),
-          const SizedBox(width: 8),
-          SelectableChip(
-            label: 'Colokan Banyak',
-            icon: Icons.power_rounded,
-            selected: filter.outletStatus == OutletStatus.banyak,
-            onTap: notifier.toggleHighOutlets,
-          ),
-          const SizedBox(width: 8),
-          SelectableChip(
-            label: 'Wi-Fi Kencang',
-            icon: Icons.wifi_rounded,
-            selected: filter.wifiSpeed == WifiSpeed.kencang,
-            onTap: notifier.toggleFastWifi,
-          ),
-          const SizedBox(width: 8),
-          SelectableChip(
-            label: 'Tenang',
-            icon: Icons.graphic_eq_rounded,
-            selected: filter.noiseLevel == NoiseLevel.tenang,
-            onTap: notifier.toggleQuietNoise,
-          ),
-          const SizedBox(width: 8),
-          SelectableChip(
-            label: 'Under 25rb',
-            icon: Icons.payments_outlined,
-            selected: filter.maxPrice == CafeFilter.quickUnder25kPrice,
-            onTap: notifier.toggleUnder25k,
-          ),
         ],
       ),
     );

@@ -14,12 +14,31 @@ class GetNearbyCafesUseCase {
   Future<List<Cafe>> call({
     required double userLat,
     required double userLng,
-    int radiusMeters = 5000,
+    int radiusMeters = CafeFilter.defaultRadiusMeters,
     CafeFilter filter = const CafeFilter(),
     String? city,
     DateTime? now,
   }) async {
-    final cafes = await _repository.getNearbyCafes(
+    final result = await callWithStatus(
+      userLat: userLat,
+      userLng: userLng,
+      radiusMeters: radiusMeters,
+      filter: filter,
+      city: city,
+      now: now,
+    );
+    return result.cafes;
+  }
+
+  Future<NearbyCafesResult> callWithStatus({
+    required double userLat,
+    required double userLng,
+    int radiusMeters = CafeFilter.defaultRadiusMeters,
+    CafeFilter filter = const CafeFilter(),
+    String? city,
+    DateTime? now,
+  }) async {
+    final result = await _repository.getNearbyCafesWithStatus(
       userLat: userLat,
       userLng: userLng,
       radiusMeters: radiusMeters,
@@ -30,7 +49,7 @@ class GetNearbyCafesUseCase {
     final referenceTime = now ?? DateTime.now();
     final normalizedQuery = filter.searchQuery.trim().toLowerCase();
 
-    return cafes.where((cafe) {
+    final filtered = result.cafes.where((cafe) {
       if (filter.openNowOnly &&
           !OpeningHoursHelper.isOpenNow(
             cafe.openingHours,
@@ -52,5 +71,34 @@ class GetNearbyCafesUseCase {
 
       return true;
     }).toList();
+
+    filtered.sort((a, b) {
+      return switch (filter.sortBy) {
+        CafeSortBy.nearest => a.distanceMeters.compareTo(b.distanceMeters),
+        CafeSortBy.cheapest => _compareByPrice(a, b),
+        CafeSortBy.bestWfc => _compareByWfcScore(a, b),
+      };
+    });
+
+    return NearbyCafesResult(
+      cafes: filtered,
+      isOfflineFallback: result.isOfflineFallback,
+    );
+  }
+
+  static int _compareByPrice(Cafe a, Cafe b) {
+    final priceOrder = a.minPrice.compareTo(b.minPrice);
+    if (priceOrder != 0) {
+      return priceOrder;
+    }
+    return a.distanceMeters.compareTo(b.distanceMeters);
+  }
+
+  static int _compareByWfcScore(Cafe a, Cafe b) {
+    final scoreOrder = b.wfcScore.compareTo(a.wfcScore);
+    if (scoreOrder != 0) {
+      return scoreOrder;
+    }
+    return a.distanceMeters.compareTo(b.distanceMeters);
   }
 }

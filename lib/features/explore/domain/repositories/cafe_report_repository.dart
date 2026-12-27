@@ -6,4 +6,8 @@ abstract interface class CafeReportRepository {
   Future<void> submitReport(CafeReportInput input);
 
   Future<void> submitCityRequest(CityRequestInput input);
+
+  int getPendingQueueCount();
+
+  Future<int> syncPendingQueue();
 }

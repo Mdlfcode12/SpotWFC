@@ -2,6 +2,19 @@ import 'package:spot_wfc/features/explore/domain/entities/cafe.dart';
 
 const Object _sentinel = Object();
 
+/// Ordering options for nearby WFC cafe results.
+/// Pure Dart — must not import Flutter.
+enum CafeSortBy {
+  nearest('nearest', 'Terdekat'),
+  cheapest('cheapest', 'Termurah'),
+  bestWfc('best_wfc', 'Skor WFC');
+
+  const CafeSortBy(this.value, this.label);
+
+  final String value;
+  final String label;
+}
+
 /// Immutable filter criteria shared by quick-filter chips and the advanced
 /// filter bottom sheet.
 /// Pure Dart — must not import Flutter.
@@ -14,9 +27,18 @@ class CafeFilter {
     this.noiseLevel,
     this.maxPrice,
     this.requiredFacilities = const {},
+    this.sortBy = CafeSortBy.nearest,
+    this.radiusMeters = defaultRadiusMeters,
   });
 
   static const int quickUnder25kPrice = 25000;
+  static const int defaultRadiusMeters = 10000;
+  static const List<({int meters, String label})> radiusPresets = [
+    (meters: 2000, label: '2 km'),
+    (meters: 5000, label: '5 km'),
+    (meters: 10000, label: '10 km'),
+    (meters: 50000, label: 'Semua'),
+  ];
 
   final String searchQuery;
   final bool openNowOnly;
@@ -25,6 +47,8 @@ class CafeFilter {
   final NoiseLevel? noiseLevel;
   final int? maxPrice;
   final Set<FacilityType> requiredFacilities;
+  final CafeSortBy sortBy;
+  final int radiusMeters;
 
   /// Count of active filters inside the Advanced Filter Bottom Sheet.
   int get activeAdvancedFilterCount {
@@ -39,6 +63,12 @@ class CafeFilter {
       count++;
     }
     count += requiredFacilities.length;
+    if (sortBy != CafeSortBy.nearest) {
+      count++;
+    }
+    if (radiusMeters != defaultRadiusMeters) {
+      count++;
+    }
     return count;
   }
 
@@ -50,7 +80,9 @@ class CafeFilter {
       wifiSpeed != null ||
       noiseLevel != null ||
       maxPrice != null ||
-      requiredFacilities.isNotEmpty;
+      requiredFacilities.isNotEmpty ||
+      sortBy != CafeSortBy.nearest ||
+      radiusMeters != defaultRadiusMeters;
 
   CafeFilter copyWith({
     String? searchQuery,
@@ -60,6 +92,8 @@ class CafeFilter {
     Object? noiseLevel = _sentinel,
     Object? maxPrice = _sentinel,
     Set<FacilityType>? requiredFacilities,
+    CafeSortBy? sortBy,
+    int? radiusMeters,
   }) {
     return CafeFilter(
       searchQuery: searchQuery ?? this.searchQuery,
@@ -79,6 +113,8 @@ class CafeFilter {
       requiredFacilities: requiredFacilities == null
           ? this.requiredFacilities
           : Set<FacilityType>.unmodifiable(requiredFacilities),
+      sortBy: sortBy ?? this.sortBy,
+      radiusMeters: radiusMeters ?? this.radiusMeters,
     );
   }
 
@@ -96,6 +132,8 @@ class CafeFilter {
         other.wifiSpeed == wifiSpeed &&
         other.noiseLevel == noiseLevel &&
         other.maxPrice == maxPrice &&
+        other.sortBy == sortBy &&
+        other.radiusMeters == radiusMeters &&
         _setEquals(other.requiredFacilities, requiredFacilities);
   }
 
@@ -107,6 +145,8 @@ class CafeFilter {
     wifiSpeed,
     noiseLevel,
     maxPrice,
+    sortBy,
+    radiusMeters,
     Object.hashAllUnordered(requiredFacilities),
   );
 }

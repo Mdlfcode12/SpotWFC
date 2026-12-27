@@ -38,4 +38,12 @@ class LocalSubmissionsNotifier extends Notifier<List<ContributionRecord>> {
     state = ref.read(contributeRepositoryProvider).loadLocalSubmissions();
     return record;
   }
+
+  Future<int> syncPending() async {
+    final synced = await ref
+        .read(contributeRepositoryProvider)
+        .syncPendingSubmissions();
+    state = ref.read(contributeRepositoryProvider).loadLocalSubmissions();
+    return synced;
+  }
 }

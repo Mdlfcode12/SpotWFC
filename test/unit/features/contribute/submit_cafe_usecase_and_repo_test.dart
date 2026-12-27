@@ -70,6 +70,8 @@ void main() {
       final history = repo.loadLocalSubmissions();
       expect(history.length, 1);
       expect(history.first.name, 'Kopi Kerja Baru');
+      expect(repo.getPendingQueueCount(), 1);
+      expect(await repo.syncPendingSubmissions(), 0);
     });
 
     test(
@@ -142,6 +144,68 @@ void main() {
           () => useCase(validInput(photos: [samplePhoto(fileName: 'doc.pdf')])),
           throwsA(isA<SubmissionValidationException>()),
         );
+      },
+    );
+
+    test(
+      'syncPendingSubmissions replays queue, retains failures, skips malformed JSON, and keeps concurrent entries',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final offlineRepo = ContributeRepositoryImpl(prefs: prefs);
+
+        final first = await offlineRepo.submitCafe(
+          validInput(name: 'Kopi Sukses'),
+        );
+        final second = await offlineRepo.submitCafe(
+          validInput(name: 'Kopi Gagal'),
+        );
+
+        // Inject one malformed JSON entry alongside queued submissions.
+        final queueWithBad = List<String>.of(
+          prefs.getStringList(ContributeRepositoryImpl.pendingSubmissionsKey) ??
+              const [],
+        )..add('{invalid-json');
+        await prefs.setStringList(
+          ContributeRepositoryImpl.pendingSubmissionsKey,
+          queueWithBad,
+        );
+
+        final submittedNames = <String>[];
+        final syncRepo = ContributeRepositoryImpl(
+          prefs: prefs,
+          remoteSubmitOverride: (params) async {
+            final name = params['cafe_name']?.toString() ?? '';
+            if (name == 'Kopi Sukses') {
+              // Simulate a concurrent offline enqueue happening during await.
+              await offlineRepo.submitCafe(validInput(name: 'Kopi Baru'));
+              submittedNames.add(name);
+              return;
+            }
+            throw Exception('Temporary network failure');
+          },
+        );
+
+        final syncedCount = await syncRepo.syncPendingSubmissions();
+        expect(syncedCount, 1);
+        expect(submittedNames, ['Kopi Sukses']);
+
+        final remaining =
+            prefs.getStringList(
+              ContributeRepositoryImpl.pendingSubmissionsKey,
+            ) ??
+            const [];
+        expect(remaining.length, 2);
+        final remainingNames = remaining
+            .map((raw) => (jsonDecode(raw) as Map)['name']?.toString())
+            .toSet();
+        expect(remainingNames, {'Kopi Gagal', 'Kopi Baru'});
+
+        final history = syncRepo.loadLocalSubmissions();
+        final firstUpdated = history.firstWhere((r) => r.id == first.id);
+        final secondUpdated = history.firstWhere((r) => r.id == second.id);
+        expect(firstUpdated.status, ContributionStatus.submittedOnline);
+        expect(secondUpdated.status, ContributionStatus.queuedOffline);
       },
     );
   });

@@ -196,6 +196,14 @@ class _CafeCardImageHeader extends StatelessWidget {
             Image.network(
               photoUrl,
               fit: BoxFit.cover,
+              cacheWidth: 720,
+              filterQuality: FilterQuality.medium,
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) {
+                  return child;
+                }
+                return _PlaceholderBanner(city: cafe.city);
+              },
               errorBuilder: (_, _, _) => _PlaceholderBanner(city: cafe.city),
             )
           else

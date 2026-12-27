@@ -43,6 +43,14 @@ class CafeDetailPhotoHeader extends StatelessWidget {
                 return Image.network(
                   cafe.photos[index],
                   fit: BoxFit.cover,
+                  cacheWidth: 1080,
+                  filterQuality: FilterQuality.medium,
+                  loadingBuilder: (context, child, loadingProgress) {
+                    if (loadingProgress == null) {
+                      return child;
+                    }
+                    return _DetailPlaceholderSlide(cafe: cafe, index: index);
+                  },
                   errorBuilder: (_, _, _) =>
                       _DetailPlaceholderSlide(cafe: cafe, index: index),
                 );
